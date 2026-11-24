@@ -63,31 +63,30 @@ def get_permitted_stations(user: str) -> list[str] | None:
 	)
 
 
-def has_station_permission(doc: "frappe.Document", ptype: str, user: str) -> bool | None:
+def has_station_permission(doc: "frappe.Document", ptype: str, user: str) -> bool:
 	"""
 	Generic ``has_permission`` hook for FMS DocTypes that carry a ``station`` field.
 	Works for Station itself (where the station IS the document name).
 
-	Returns ``True`` if the station is in the user's permitted set,
-	``None`` to continue standard checks (no Station/Group permission set),
-	and implicitly ``False`` via ``None`` → deny when the set is empty.
+	Frappe v16 treats any falsy return as a denial, so the result is always an
+	explicit bool. ``True`` means "no objection": the role permissions still
+	decide whether the action is allowed. ``False`` means the document's
+	station is outside the user's Station / Station Group permissions, for
+	every permission type.
 	"""
-	if ptype not in ("read", "select"):
-		return None
-
 	if doc.doctype == "Station":
 		station = doc.name
 	else:
 		station = doc.get("station")
 
 	if not station:
-		return None
+		return True
 
 	stations = get_permitted_stations(user)
 	if stations is None:
-		return None
+		return True
 
-	return True if station in stations else None
+	return station in stations
 
 
 # ---------------------------------------------------------------------------

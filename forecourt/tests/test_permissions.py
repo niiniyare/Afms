@@ -114,16 +114,18 @@ class TestHasStationPermission(FrappeTestCase):
 		d.get = lambda field, default=None: station if field == "station" else default
 		return d
 
-	def test_returns_none_for_write_ptype(self):
+	def test_write_ptype_is_checked_against_station(self):
 		doc = self._doc()
-		result = has_station_permission(doc, "write", "user@example.com")
-		self.assertIsNone(result)
+		with patch("forecourt.permissions.get_permitted_stations", return_value=["STA-001"]):
+			self.assertIs(has_station_permission(doc, "write", "user@example.com"), True)
+		with patch("forecourt.permissions.get_permitted_stations", return_value=["STA-999"]):
+			self.assertIs(has_station_permission(doc, "write", "user@example.com"), False)
 
-	def test_returns_none_when_no_restriction(self):
+	def test_returns_true_when_no_restriction(self):
 		doc = self._doc()
 		with patch("forecourt.permissions.get_permitted_stations", return_value=None):
 			result = has_station_permission(doc, "read", "user@example.com")
-		self.assertIsNone(result)
+		self.assertIs(result, True)
 
 	def test_returns_true_when_station_permitted(self):
 		doc = self._doc()
@@ -131,11 +133,11 @@ class TestHasStationPermission(FrappeTestCase):
 			result = has_station_permission(doc, "read", "user@example.com")
 		self.assertTrue(result)
 
-	def test_returns_none_when_station_not_permitted(self):
+	def test_returns_false_when_station_not_permitted(self):
 		doc = self._doc()
 		with patch("forecourt.permissions.get_permitted_stations", return_value=["STA-999"]):
 			result = has_station_permission(doc, "read", "user@example.com")
-		self.assertIsNone(result)
+		self.assertIs(result, False)
 
 	def test_station_doctype_uses_name(self):
 		doc = MagicMock()
@@ -145,12 +147,12 @@ class TestHasStationPermission(FrappeTestCase):
 			result = has_station_permission(doc, "read", "user@example.com")
 		self.assertTrue(result)
 
-	def test_returns_none_when_no_station_field(self):
+	def test_returns_true_when_no_station_field(self):
 		doc = MagicMock()
 		doc.doctype = "Fuel Tank"
 		doc.get = lambda field, default=None: None  # no station value
 		result = has_station_permission(doc, "read", "user@example.com")
-		self.assertIsNone(result)
+		self.assertIs(result, True)
 
 	def test_select_ptype_also_checked(self):
 		doc = self._doc()
