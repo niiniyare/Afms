@@ -70,8 +70,10 @@ class TestDefaultAccounts(FMSTestCase):
 	def test_clearing_accounts_match_payment_methods(self) -> None:
 		rep = ensure_default_accounts(self.company)
 		by_mop = {c["mode_of_payment"]: c for c in rep["clearing"]}
-		self.assertEqual(set(by_mop), {"Mobile Money", "Card"})
+		self.assertLessEqual({"Mobile Money", "Card"}, set(by_mop))
 		for mop, c in by_mop.items():
+			if mop not in ("Mobile Money", "Card"):
+				continue
 			self.assertEqual(c["status"], "kept")
 			stored = frappe.db.get_value(
 				"Mode of Payment Account", {"parent": mop, "company": self.company}, "default_account"
@@ -79,6 +81,44 @@ class TestDefaultAccounts(FMSTestCase):
 			self.assertEqual(stored, c["account"])
 		self.assertIn("Mobile Money Clearing", by_mop["Mobile Money"]["account"])
 		self.assertIn("Card Clearing", by_mop["Card"]["account"])
+
+	def test_existing_mpesa_mapping_is_reported_and_preserved(self) -> None:
+		acc = frappe.db.get_value(
+			"Account", {"company": self.company, "is_group": 0, "account_type": "Bank"}, "name"
+		)
+		if not acc:
+			self.skipTest("no bank account in fixture")
+		if not frappe.db.exists("Mode of Payment", "M-Pesa"):
+			frappe.get_doc(
+				{"doctype": "Mode of Payment", "mode_of_payment": "M-Pesa", "type": "Phone"}
+			).insert(ignore_permissions=True)
+		mop = frappe.get_doc("Mode of Payment", "M-Pesa")
+		mop.set("accounts", [{"company": self.company, "default_account": acc}])
+		mop.save(ignore_permissions=True)
+
+		rep = ensure_default_accounts(self.company)
+		mpesa = next(c for c in rep["clearing"] if c["mode_of_payment"] == "M-Pesa")
+		self.assertEqual((mpesa["account"], mpesa["status"]), (acc, "kept"))
+		self.assertEqual(
+			frappe.db.get_value(
+				"Mode of Payment Account", {"parent": "M-Pesa", "company": self.company}, "default_account"
+			),
+			acc,
+		)
+
+	def test_phone_mode_without_mapping_is_reported_missing_not_created(self) -> None:
+		if frappe.db.exists("Mode of Payment", "M-Pesa"):
+			frappe.db.delete("Mode of Payment Account", {"parent": "M-Pesa", "company": self.company})
+		else:
+			frappe.get_doc(
+				{"doctype": "Mode of Payment", "mode_of_payment": "M-Pesa", "type": "Phone"}
+			).insert(ignore_permissions=True)
+		rep = ensure_default_accounts(self.company)
+		mpesa = next(c for c in rep["clearing"] if c["mode_of_payment"] == "M-Pesa")
+		self.assertEqual(mpesa["status"], "missing")
+		self.assertFalse(
+			frappe.db.exists("Mode of Payment Account", {"parent": "M-Pesa", "company": self.company})
+		)
 
 	def test_existing_clearing_account_not_replaced_but_flagged(self) -> None:
 		other = frappe.db.get_value(

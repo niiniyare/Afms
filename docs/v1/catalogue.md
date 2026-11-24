@@ -945,6 +945,8 @@ All are `istable` 1, `editable_grid` 1, module Forecourt Shift.
 
 **Shift Meter Reading** (one row per nozzle × cashier × price segment)
 
+Rows are created with the shift (segment 2+ only by a Fuel Price Change). Afterwards only the entry fields change. Direct REST/`frappe.client` access is guarded in this controller (`validate`, `on_trash`) and in the parent: no row can be added, deleted, duplicated or replaced (FMS-S123); nozzle, tank, item, segment, price, recorded-meter flags and sales basis cannot be changed or blanked (FMS-S124); openings cannot be changed (FMS-S121). Logic in `forecourt_shift/row_guard.py`.
+
 | Fieldname | Type | Options | Flags | Notes |
 |---|---|---|---|---|
 | nozzle | Link | Nozzle | R RO | |
@@ -959,7 +961,7 @@ All are `istable` 1, `editable_grid` 1, module Forecourt Shift.
 | opening_elec_meter, closing_elec_meter | Float | | depends_on rec_elec_meter | |
 | opening_man_meter, closing_man_meter | Float | | depends_on rec_man_meter | |
 | rollover_elec_cash, rollover_elec_meter, rollover_man_meter | Check | | | |
-| basis_meter | Data | | RO | Which meter drove sales |
+| basis_meter | Data | | RO | Which meter drove sales (the underlying meter, also when the configured basis is Highest) |
 | basis_volume_l | Float | | RO | |
 | test_volume_l | Float | | | |
 | own_use_l | Float | | RO | Pulled from Fuel Own Use entries |
@@ -972,6 +974,8 @@ All are `istable` 1, `editable_grid` 1, module Forecourt Shift.
 | source | Select | Manual / Handheld / FCC / Import | D Manual | |
 
 **Shift Tank Dip**
+
+Same row protection as Shift Meter Reading: rows are fixed at creation, `opening_l` is locked, only dips, receipts, own use and reasons change (FMS-S121/S123/S124).
 
 | Fieldname | Type | Options | Flags | Notes |
 |---|---|---|---|---|
@@ -1114,7 +1118,7 @@ Composite index: (`tank`, `posting_date`).
 
 ### 10.2 Nozzle Ledger Entry
 
-Extra fields: `shift_template`, `island`, `pump`, `nozzle` (I), `tank`, `item`, `cashier` (I), `attendant`, `segment_no`, `price`, `opening_*`/`closing_*` for each meter, `ecash_delta`, `evol_delta`, `mvol_delta`, `basis_meter` (Select: Elec Cash / Elec Mtr / Man Mtr / Highest, same values as the station and pump sales basis), `gross_l`, `test_l`, `own_use_l`, `net_l`, `amount`, the three drift fields, `source`.
+Extra fields: `shift_template`, `island`, `pump`, `nozzle` (I), `tank`, `item`, `cashier` (I), `attendant`, `segment_no`, `price`, `opening_*`/`closing_*` for each meter, `ecash_delta`, `evol_delta`, `mvol_delta`, `basis_meter` (Select: Elec Cash / Elec Mtr / Man Mtr / Highest, same values as the station and pump sales basis; the configured basis), `applied_meter` (Select, RO: the meter that actually drove the litres; equals `basis_meter` unless the basis is Highest), `gross_l`, `test_l`, `own_use_l`, `net_l`, `amount`, the three drift fields, `source`.
 Composite index: (`nozzle`, `posting_date`).
 
 ### 10.3 Sales Ledger Entry

@@ -5,6 +5,8 @@ from __future__ import annotations
 import frappe
 from frappe.utils import flt, get_datetime, today
 
+_METERS = ("Elec Cash", "Elec Mtr", "Man Mtr")
+
 # ── Shift close: all four ledgers ─────────────────────────────────────────────
 
 
@@ -87,6 +89,7 @@ def write_shift_nozzle_ledger(shift) -> list[str]:
 		doc.closing_man_meter = flt(row.closing_man_meter, 3)
 		doc.mvol_delta = flt(flt(row.closing_man_meter, 3) - flt(row.opening_man_meter, 3), 3)
 		doc.basis_meter = row.row_sales_basis or ""
+		doc.applied_meter = row.basis_meter if row.basis_meter in _METERS else ""
 		doc.gross_l = flt(row.basis_volume_l, 3)
 		doc.test_l = flt(row.test_volume_l, 3)
 		doc.own_use_l = flt(row.own_use_l, 3)

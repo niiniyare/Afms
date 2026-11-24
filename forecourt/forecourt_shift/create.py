@@ -30,7 +30,17 @@ def get_new_shift_defaults(station: str | None = None) -> dict:
 		return {}
 
 	last = _last_submitted_shift(station)
+	drafts = open_drafts(station)
 	return {
+		"open_drafts": frappe.get_all(
+			"Forecourt Shift",
+			filters={"name": ["in", drafts]},
+			fields=["name", "status", "shift_date"],
+			order_by="creation asc",
+		)
+		if drafts
+		else [],
+		"draft_message": draft_conflict_message(station, drafts) if drafts else "",
 		"station": station,
 		"next_template": _next_template(station, last),
 		"next_date": _next_shift_date(last),

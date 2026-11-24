@@ -46,7 +46,7 @@ def open_drafts(station: str, exclude: str | None = None) -> list[str]:
 def draft_conflict_message(station: str, drafts: list[str]) -> str:
 	return _(
 		"[{0}] Open draft shift(s) at {1}: {2}. Submit the one in use, or abandon the others "
-		"(Forecourt Shift > Abandon Draft) before opening another shift."
+		"(Abandon Draft button on the shift) before opening another shift."
 	).format(FMS_S116, station, ", ".join(drafts))
 
 

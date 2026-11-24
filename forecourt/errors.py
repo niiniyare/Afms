@@ -60,6 +60,8 @@ FMS_S119 = "FMS-S119"  # No active shift template for the station
 FMS_S120 = "FMS-S120"  # Close Shift already in progress for this shift (reserved FMS-U07)
 FMS_S121 = "FMS-S121"  # Opening meter reading or tank opening litres changed on a shift
 FMS_S122 = "FMS-S122"  # Draft shift cannot be abandoned, or an abandoned shift was edited/submitted
+FMS_S123 = "FMS-S123"  # Meter or tank row added, deleted, duplicated or replaced after the shift was created
+FMS_S124 = "FMS-S124"  # Meter or tank row incomplete, or its fixed fields (nozzle, segment, price, basis) were changed
 
 # ---------------------------------------------------------------------------
 # FMS-W1xx  Meters and drift

@@ -205,6 +205,7 @@ class FuelPriceChange(Document):
 
 		if changed:
 			shift.flags.ignore_validate = True
+			shift.flags.fms_segment_split = True
 			shift.save(ignore_permissions=True)
 			frappe.db.set_value(
 				"Fuel Price Change",

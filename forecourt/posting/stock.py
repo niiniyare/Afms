@@ -37,6 +37,9 @@ def post_stock_reconciliations(shift) -> list[str]:
 		if not warehouse:
 			continue
 
+		if _book_qty_matches(dip_row.item, warehouse, posting_date, posting_time, qty):
+			continue
+
 		# Valuation rate: use the shift's selling price as a proxy.
 		# Required by ERPNext when stock is at zero or negative before the SR.
 		valuation_rate = _item_valuation_rate(shift, dip_row.item)
@@ -63,15 +66,33 @@ def post_stock_reconciliations(shift) -> list[str]:
 		)
 
 		sr.flags.ignore_permissions = True
+		logged = len(frappe.local.message_log)
 		try:
 			sr.insert(ignore_permissions=True)
 			sr.submit()
 			posted.append(sr.name)
 		except EmptyStockReconciliationItemsError:
-			# Dip matches book stock exactly — no stock adjustment needed; skip SR
-			pass
+			# ERPNext found no quantity or value change; drop its red message, the shift is fine.
+			del frappe.local.message_log[logged:]
 
 	return posted
+
+
+def _book_qty_matches(item: str, warehouse: str, posting_date: str, posting_time: str, qty: float) -> bool:
+	"""True when book stock at the shift end already equals the dip (zero tank variance)."""
+	from erpnext.stock.stock_ledger import get_previous_sle
+
+	sle = get_previous_sle(
+		{
+			"item_code": item,
+			"warehouse": warehouse,
+			"posting_date": posting_date,
+			"posting_time": posting_time,
+		}
+	)
+	if not sle:
+		return False
+	return flt(sle.get("qty_after_transaction"), 3) == flt(qty, 3)
 
 
 def post_drop_entries(shift) -> list[str]:

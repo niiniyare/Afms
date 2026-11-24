@@ -50,12 +50,12 @@ from forecourt.errors import (
 	FMS_S114,
 	FMS_S115,
 	FMS_S116,
-	FMS_S121,
 	FMS_S122,
 	FMS_W103,
 	FMS_W104,
 )
 from forecourt.forecourt_shift import openings as shift_openings
+from forecourt.forecourt_shift import row_guard
 
 
 class ForecourtShift(Document):
@@ -787,7 +787,7 @@ class ForecourtShift(Document):
 	# ------------------------------------------------------------------ F03 / F05 / F06 / F08 / F09 / F10 / F11 / F17
 	def validate(self) -> None:
 		self._guard_abandoned()  # FMS-S122
-		self._protect_openings()  # FMS-S121
+		self._protect_child_rows()  # FMS-S121/S123/S124
 		self._compute_item_sale_amounts()
 		self._pull_own_use_for_nozzles()  # F06
 		self._compute_meter_rows()
@@ -1708,34 +1708,71 @@ class ForecourtShift(Document):
 					},
 				)
 
+	def _meter_defaults(self, nozzle_name: str, station=None) -> dict:
+		"""Recorded meters and sales basis for a nozzle: pump setting, then station, then defaults."""
+		nozzle = frappe.get_cached_doc("Nozzle", nozzle_name)
+		pump = frappe.get_cached_doc("Pump", nozzle.pump) if nozzle.pump else None
+		# Pump meter settings count only when the pump overrides the station; a stored
+		# default "Elec Cash" on a non-overriding pump must not mask the station basis.
+		if pump and not pump.meters_override:
+			pump = None
+		if station is None and self.station:
+			station = frappe.get_cached_doc("Station", self.station)
+
+		def flag(field: str, default: int) -> int:
+			return int(
+				(getattr(pump, field, None) if pump else None)
+				or (getattr(station, field, default) or default)
+			)
+
+		return {
+			"rec_elec_cash": flag("record_elec_cash", 1) or 1,
+			"rec_elec_meter": flag("record_elec_meter", 0),
+			"rec_man_meter": flag("record_man_meter", 0),
+			"row_sales_basis": (
+				(getattr(pump, "sales_basis", None) if pump else None)
+				or (getattr(station, "sales_basis", None) if station else None)
+				or "Elec Cash"
+			),
+		}
+
+	def _complete_supplied_meter_rows(self) -> None:
+		"""Insert only: give rows supplied by an API caller their segment and sales basis."""
+		for row in self.meter_readings:
+			if not row.nozzle:
+				continue
+			defaults = self._meter_defaults(row.nozzle)
+			nozzle = frappe.get_cached_doc("Nozzle", row.nozzle)
+			row.tank = row.tank or nozzle.tank
+			row.item = row.item or nozzle.item
+			if not row.segment_no:
+				row.segment_no = 1
+			if not flt(row.price) and row.item:
+				row.price = flt(self._get_price_for_item(row.item))
+			if not row.row_sales_basis:
+				row.row_sales_basis = defaults["row_sales_basis"]
+			if not (row.rec_elec_cash or row.rec_elec_meter or row.rec_man_meter):
+				for key in ("rec_elec_cash", "rec_elec_meter", "rec_man_meter"):
+					row.set(key, defaults[key])
+
 	def _create_reading_rows(self) -> None:
 		"""Create one Shift Meter Reading row per nozzle from the template."""
+		self._complete_supplied_meter_rows()
 		if not self.shift_template:
 			return
 		tpl = frappe.get_cached_doc("Forecourt Shift Template", self.shift_template)
 		station = frappe.get_cached_doc("Station", self.station) if self.station else None
+		supplied = {r.nozzle for r in self.meter_readings if r.nozzle and (r.segment_no or 1) == 1}
 
 		for nozzle_row in tpl.nozzle_assignments:
+			if nozzle_row.nozzle in supplied:
+				continue
 			nozzle = frappe.get_cached_doc("Nozzle", nozzle_row.nozzle)
-			pump = frappe.get_cached_doc("Pump", nozzle.pump) if nozzle.pump else None
-
-			rec_ecash = int(
-				(getattr(pump, "record_elec_cash", None) if pump else None)
-				or (getattr(station, "record_elec_cash", 1) or 1)
-			)
-			rec_evol = int(
-				(getattr(pump, "record_elec_meter", None) if pump else None)
-				or (getattr(station, "record_elec_meter", 0) or 0)
-			)
-			rec_mvol = int(
-				(getattr(pump, "record_man_meter", None) if pump else None)
-				or (getattr(station, "record_man_meter", 0) or 0)
-			)
-			sales_basis = (
-				(getattr(pump, "sales_basis", None) if pump else None)
-				or (getattr(station, "sales_basis", None) if station else None)
-				or "Elec Cash"
-			)
+			defaults = self._meter_defaults(nozzle_row.nozzle, station)
+			rec_ecash = defaults["rec_elec_cash"]
+			rec_evol = defaults["rec_elec_meter"]
+			rec_mvol = defaults["rec_man_meter"]
+			sales_basis = defaults["row_sales_basis"]
 
 			price = self._get_price_for_item(nozzle.item) if nozzle.item else None
 			opening = shift_openings.nozzle_openings(nozzle_row.nozzle, self.previous_shift)
@@ -1827,67 +1864,12 @@ class ForecourtShift(Document):
 				title=_("Shift Abandoned"),
 			)
 
-	def _protect_openings(self) -> None:
-		"""FMS-S121: opening readings are fixed at shift creation and cannot be edited.
-
-		Rows already stored must keep their stored openings. Rows added later (including a
-		deleted-and-re-added or duplicated row) must carry the authoritative opening.
-		"""
-		if self.is_new() or self.docstatus != 0:
+	def _protect_child_rows(self) -> None:
+		"""FMS-S121/S123/S124: meter and tank rows are fixed when the shift is created."""
+		if self.docstatus != 0:
 			return
-		before = self.get_doc_before_save()
-		if not before:
-			return
-		errors: list[str] = []
-		if (before.previous_shift or None) != (self.previous_shift or None):
-			errors.append(_("Previous Shift was changed."))
-
-		old_meters = {r.name: r for r in before.meter_readings}
-		for row in self.meter_readings:
-			if (row.segment_no or 1) != 1:
-				continue
-			old = old_meters.get(row.name)
-			if old is not None:
-				expected = {k: flt(old.get(k), 3) for k in shift_openings._METER_KEYS}
-			elif row.nozzle:
-				expected = {
-					k: flt(v, 3)
-					for k, v in shift_openings.nozzle_openings(row.nozzle, self.previous_shift).items()
-				}
-			else:
-				continue
-			for key, want in expected.items():
-				if flt(row.get(key), 3) != want:
-					errors.append(
-						_("Meter row {0} ({1}): {2} is {3}, must be {4}.").format(
-							row.idx, row.nozzle, key, flt(row.get(key), 3), want
-						)
-					)
-
-		old_tanks = {r.name: r for r in before.tank_dips}
-		for row in self.tank_dips:
-			old = old_tanks.get(row.name)
-			if old is not None:
-				want = flt(old.opening_l, 3)
-			elif row.tank:
-				want = flt(shift_openings.tank_opening(row.tank, self.previous_shift), 3)
-			else:
-				continue
-			if flt(row.opening_l, 3) != want:
-				errors.append(
-					_("Tank row {0} ({1}): Opening (L) is {2}, must be {3}.").format(
-						row.idx, row.tank, flt(row.opening_l, 3), want
-					)
-				)
-
-		if errors:
-			frappe.throw(
-				_(
-					"[{0}] Opening balances are fixed when the shift is created and cannot be edited: {1} "
-					"Correct the previous shift through a Shift Correction instead."
-				).format(FMS_S121, " ".join(errors)),
-				title=_("Opening Balances Locked"),
-			)
+		before = None if self.is_new() else self.get_doc_before_save()
+		row_guard.check_shift_rows(self, before)
 
 	def _get_price_for_item(self, item: str) -> float | None:
 		for row in self.prices:

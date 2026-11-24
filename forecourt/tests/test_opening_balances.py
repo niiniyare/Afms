@@ -252,10 +252,10 @@ class TestOpeningImmutable(_Base):
 		super().setUp()
 		self.shift = self.new_shift("2026-11-01")
 
-	def _assert_locked(self, fn) -> None:
+	def _assert_locked(self, fn, code: str = "FMS-S121") -> None:
 		with self.assertRaises(frappe.ValidationError) as ctx:
 			fn()
-		self.assertIn("FMS-S121", str(ctx.exception))
+		self.assertIn(code, str(ctx.exception))
 
 	def test_edit_meter_opening_via_document_save(self) -> None:
 		doc = frappe.get_doc("Forecourt Shift", self.shift.name)
@@ -298,7 +298,7 @@ class TestOpeningImmutable(_Base):
 				"price": 180,
 			},
 		)
-		self._assert_locked(doc.save)
+		self._assert_locked(doc.save, "FMS-S123")
 
 	def test_duplicate_row_with_new_opening(self) -> None:
 		doc = frappe.get_doc("Forecourt Shift", self.shift.name)
@@ -307,14 +307,14 @@ class TestOpeningImmutable(_Base):
 		dup.pop("name", None)
 		dup["opening_elec_cash"] = 3
 		doc.append("meter_readings", dup)
-		self._assert_locked(doc.save)
+		self._assert_locked(doc.save, "FMS-S123")
 
 	def test_replace_tank_row_with_new_opening(self) -> None:
 		doc = frappe.get_doc("Forecourt Shift", self.shift.name)
 		old = self.tank(doc, self.t_pms.name)
 		doc.remove(old)
 		doc.append("tank_dips", {"tank": self.t_pms.name, "item": self.pms.name, "opening_l": 1, "dip_l": 1})
-		self._assert_locked(doc.save)
+		self._assert_locked(doc.save, "FMS-S123")
 
 	def test_change_previous_shift(self) -> None:
 		other = self.new_shift("2026-11-02", allow_open_drafts=True)
@@ -338,8 +338,15 @@ class TestSalesBasisEndToEnd(_Base):
 
 	CODE = "KE-OB-BASIS"
 
-	def _run_basis(self, basis: str, expected_ledger_basis: str) -> None:
+	def _run_basis(
+		self,
+		basis: str,
+		expected_ledger_basis: str,
+		expected_applied: str | None = None,
+		mvol_l: float = 700,
+	) -> None:
 		frappe.db.set_value("Station", self.station.name, "sales_basis", basis)
+		frappe.clear_document_cache("Station", self.station.name)
 		orig = frappe.db.get_single_value("Stock Settings", "allow_negative_stock") or 0
 		frappe.db.set_single_value("Stock Settings", "allow_negative_stock", 1)
 		try:
@@ -348,17 +355,17 @@ class TestSalesBasisEndToEnd(_Base):
 			r1 = self.meter(shift, self.n1.name)
 			r1.closing_elec_cash = 10000 + 126000
 			r1.closing_elec_meter = 100 + 700
-			r1.closing_man_meter = 100 + 700
-			r1.row_sales_basis = basis
-			self.meter(shift, self.n2.name).row_sales_basis = basis
-			self.tank(shift, self.t_pms.name).dip_l = 8000 - 700
+			r1.closing_man_meter = 100 + mvol_l
+			self.assertEqual(r1.row_sales_basis, basis)
+			sold = 700 if basis != "Man Mtr" and expected_applied != "Man Mtr" else mvol_l
+			self.tank(shift, self.t_pms.name).dip_l = 8000 - sold
 			shift.append(
 				"cash_counts",
 				{
 					"cashier": self.emp,
 					"currency": self.currency,
-					"amount": 126000,
-					"base_amount": 126000,
+					"amount": sold * 180,
+					"base_amount": sold * 180,
 				},
 			)
 			shift.flags.ignore_permissions = True
@@ -370,11 +377,12 @@ class TestSalesBasisEndToEnd(_Base):
 			nle = frappe.get_all(
 				"Nozzle Ledger Entry",
 				filters={"forecourt_shift": shift.name, "nozzle": self.n1.name},
-				fields=["basis_meter", "net_l"],
+				fields=["basis_meter", "applied_meter", "net_l"],
 			)
 			self.assertEqual(len(nle), 1)
 			self.assertEqual(nle[0].basis_meter, expected_ledger_basis)
-			self.assertAlmostEqual(flt(nle[0].net_l), 700, places=2)
+			self.assertEqual(nle[0].applied_meter, expected_applied or expected_ledger_basis)
+			self.assertAlmostEqual(flt(nle[0].net_l), sold, places=2)
 		finally:
 			frappe.db.set_single_value("Stock Settings", "allow_negative_stock", orig)
 
@@ -388,7 +396,12 @@ class TestSalesBasisEndToEnd(_Base):
 		self._run_basis("Man Mtr", "Man Mtr")
 
 	def test_basis_highest(self) -> None:
-		self._run_basis("Highest", "Highest")
+		# Meters tie at 700 L: max() keeps the first candidate, so E-cash is the applied meter.
+		self._run_basis("Highest", "Highest", "Elec Cash")
+
+	def test_basis_highest_records_underlying_meter(self) -> None:
+		"""Highest stays the configured basis; the meter that won is recorded beside it."""
+		self._run_basis("Highest", "Highest", "Man Mtr", mvol_l=702)
 
 	def test_setup_options_match_ledger_options(self) -> None:
 		"""Every basis offered on Station / Pump is accepted by the Nozzle Ledger Entry."""
@@ -526,3 +539,70 @@ class TestAbandonDraft(_Base):
 		finally:
 			frappe.set_user("Administrator")
 		self.assertEqual(frappe.db.get_value("Forecourt Shift", d1.name, "status"), "Open")
+
+
+class TestZeroVarianceStockReconciliation(_Base):
+	"""A dip equal to book stock posts no Stock Reconciliation and raises no red message."""
+
+	CODE = "KE-OB-ZV"
+
+	def _post(self, shift_date: str, pms_dip: float, ago_dip: float) -> list[str]:
+		from forecourt.posting.stock import post_stock_reconciliations
+
+		shift = self.new_shift(shift_date, allow_open_drafts=True)
+		self.tank(shift, self.t_pms.name).dip_l = pms_dip
+		self.tank(shift, self.t_ago.name).dip_l = ago_dip
+		frappe.local.message_log = []
+		posted = post_stock_reconciliations(shift)
+		self.assertEqual(frappe.local.message_log, [])
+		return posted
+
+	def setUp(self) -> None:
+		super().setUp()
+		# Book stock starts at zero; the first shift's dips establish it.
+		self.assertEqual(len(self._post("2026-12-14", 8000, 5200)), 2)
+
+	def test_equal_dip_posts_nothing_and_no_message(self) -> None:
+		self.assertEqual(self._post("2026-12-15", 8000, 5200), [])
+
+	def test_nonzero_variance_still_posts_and_sets_stock(self) -> None:
+		posted = self._post("2026-12-15", 7300, 5200)
+		self.assertEqual(len(posted), 1)
+		sr = frappe.get_doc("Stock Reconciliation", posted[0])
+		self.assertEqual(sr.docstatus, 1)
+		self.assertEqual(sr.items[0].item_code, self.pms.name)
+		self.assertAlmostEqual(flt(sr.items[0].qty), 7300, places=3)
+		bal = frappe.db.get_value(
+			"Stock Ledger Entry",
+			{"item_code": self.pms.name, "warehouse": sr.items[0].warehouse, "is_cancelled": 0},
+			"qty_after_transaction",
+			order_by="posting_datetime desc, creation desc",
+		)
+		self.assertAlmostEqual(flt(bal), 7300, places=3)
+
+
+class TestNewShiftDialogServer(_Base):
+	CODE = "KE-OB-DLG"
+
+	def test_create_shift_conflict_is_one_plain_message(self) -> None:
+		from forecourt.forecourt_shift.create import create_shift
+
+		d1 = self.new_shift("2026-11-01")
+		frappe.local.message_log = []
+		with self.assertRaises(frappe.ValidationError):
+			create_shift(self.station.name, self.tmpl.name, "2026-11-02")
+		self.assertEqual(len(frappe.local.message_log), 1)
+		message = frappe.local.message_log[0]["message"]
+		self.assertIn("FMS-S116", message)
+		self.assertIn(d1.name, message)
+		for bad in (">", "<", "&gt;", "&lt;", "&amp;"):
+			self.assertNotIn(bad, message)
+
+	def test_defaults_list_open_drafts_for_early_display(self) -> None:
+		from forecourt.forecourt_shift.create import get_new_shift_defaults
+
+		self.assertEqual(get_new_shift_defaults(self.station.name)["open_drafts"], [])
+		d1 = self.new_shift("2026-11-01")
+		out = get_new_shift_defaults(self.station.name)
+		self.assertEqual([d["name"] for d in out["open_drafts"]], [d1.name])
+		self.assertIn("FMS-S116", out["draft_message"])

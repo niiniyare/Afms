@@ -36,6 +36,7 @@ def ensure_default_accounts(company: str) -> dict:
 	existing: list[str] = []
 	accounts = _ensure_accounts(company, abbr, parents, created, existing)
 	clearing = _ensure_modes_of_payment(company, accounts)
+	clearing += _report_other_modes(company, {c["mode_of_payment"] for c in clearing})
 	mappings_set, mappings_kept = _update_fcs(company, accounts)
 	return {
 		"accounts": accounts,
@@ -163,6 +164,33 @@ def _ensure_modes_of_payment(company: str, accounts: dict[str, str]) -> list[dic
 		_ensure_mop("Mobile Money", company, accounts["mobile_clearing"]),
 		_ensure_mop("Card", company, accounts["card_clearing"]),
 	]
+
+
+def _report_other_modes(company: str, listed: set[str]) -> list[dict]:
+	"""Report the company mapping of every other mobile or mapped Mode of Payment, e.g. M-Pesa.
+
+	Read-only: existing mappings are never changed and nothing is created.
+	"""
+	rows: list[dict] = []
+	for mop in frappe.get_all(
+		"Mode of Payment", filters={"enabled": 1}, fields=["name", "type"], order_by="name"
+	):
+		if mop.name in listed or mop.type == "Cash":
+			continue
+		current = frappe.db.get_value(
+			"Mode of Payment Account", {"parent": mop.name, "company": company}, "default_account"
+		)
+		if not current and mop.type != "Phone":
+			continue
+		acc = (
+			frappe.db.get_value("Account", current, ["company", "is_group"], as_dict=True)
+			if current
+			else None
+		)
+		valid = bool(acc) and acc.company == company and not acc.is_group
+		status = "kept" if valid else ("invalid" if current else "missing")
+		rows.append({"mode_of_payment": mop.name, "account": current or "", "default": "", "status": status})
+	return rows
 
 
 def _ensure_mop(mop_name: str, company: str, account: str) -> dict:

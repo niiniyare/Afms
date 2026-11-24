@@ -102,6 +102,12 @@ def _columns():
 			"width": 80,
 		},
 		{
+			"label": _("Applied Meter"),
+			"fieldname": "applied_meter",
+			"fieldtype": "Data",
+			"width": 100,
+		},
+		{
 			"label": _("Net L"),
 			"fieldname": "net_l",
 			"fieldtype": "Float",
@@ -152,6 +158,7 @@ def _data(filters: dict) -> list[dict]:
 			"closing_elec_meter",
 			"evol_delta",
 			"basis_meter",
+			"applied_meter",
 			"net_l",
 			"drift_l",
 			"drift_pct",

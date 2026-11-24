@@ -214,6 +214,14 @@
    "options": "Elec Cash\nElec Mtr\nMan Mtr\nHighest"
   },
   {
+   "description": "The meter that actually drove this row's litres. Equals Basis Meter unless the basis is Highest.",
+   "fieldname": "applied_meter",
+   "fieldtype": "Select",
+   "label": "Applied Meter",
+   "options": "\nElec Cash\nElec Mtr\nMan Mtr",
+   "read_only": 1
+  },
+  {
    "fieldname": "gross_l",
    "fieldtype": "Float",
    "label": "Gross L",

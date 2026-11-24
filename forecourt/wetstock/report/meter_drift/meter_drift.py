@@ -38,6 +38,7 @@ def _columns():
 			"width": 120,
 		},
 		{"label": _("Basis"), "fieldname": "basis_meter", "fieldtype": "Data", "width": 90},
+		{"label": _("Applied Meter"), "fieldname": "applied_meter", "fieldtype": "Data", "width": 100},
 		{"label": _("Gross L"), "fieldname": "gross_l", "fieldtype": "Float", "precision": 3, "width": 100},
 		{"label": _("Drift L"), "fieldname": "drift_l", "fieldtype": "Float", "precision": 3, "width": 90},
 		{
@@ -77,6 +78,7 @@ def _data(filters):
 			"item",
 			"station",
 			"basis_meter",
+			"applied_meter",
 			"gross_l",
 			"drift_l",
 			"drift_pct",
@@ -94,6 +96,7 @@ def _data(filters):
 			"item": r.item,
 			"station": r.station,
 			"basis_meter": r.basis_meter or "",
+			"applied_meter": r.applied_meter or "",
 			"gross_l": flt(r.gross_l, 3),
 			"drift_l": flt(r.drift_l, 3),
 			"drift_pct": flt(r.drift_pct, 3),
