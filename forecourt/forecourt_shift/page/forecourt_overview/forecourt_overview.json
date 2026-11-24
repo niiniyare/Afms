@@ -1,0 +1,39 @@
+{
+ "doctype": "Page",
+ "name": "forecourt-overview",
+ "page_name": "forecourt-overview",
+ "title": "Overview",
+ "module": "Forecourt Shift",
+ "standard": "Yes",
+ "icon": "chart-column",
+ "system_page": 0,
+ "roles": [
+  {
+   "role": "Supervisor"
+  },
+  {
+   "role": "Assistant Station Manager"
+  },
+  {
+   "role": "Station Manager"
+  },
+  {
+   "role": "Area Manager"
+  },
+  {
+   "role": "Forecourt Director"
+  },
+  {
+   "role": "Station Accountant"
+  },
+  {
+   "role": "Forecourt Investor"
+  },
+  {
+   "role": "Forecourt Administrator"
+  },
+  {
+   "role": "System Manager"
+  }
+ ]
+}

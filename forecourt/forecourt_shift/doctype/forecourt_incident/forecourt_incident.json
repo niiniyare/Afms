@@ -1,0 +1,177 @@
+{
+ "actions": [],
+ "autoname": "format:INC-{station}-{YYYY}-{#####}",
+ "creation": "2026-11-24 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "station",
+  "company",
+  "col1",
+  "incident_time",
+  "shift",
+  "sec_what",
+  "category",
+  "severity",
+  "col2",
+  "status",
+  "reported_by",
+  "description",
+  "sec_res",
+  "resolution"
+ ],
+ "fields": [
+  {
+   "fieldname": "station",
+   "fieldtype": "Link",
+   "label": "Station",
+   "options": "Station",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "fetch_from": "station.company",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col1",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "incident_time",
+   "fieldtype": "Datetime",
+   "label": "Incident Time",
+   "reqd": 1,
+   "in_list_view": 1,
+   "default": "Now"
+  },
+  {
+   "fieldname": "shift",
+   "fieldtype": "Link",
+   "label": "Shift",
+   "options": "Forecourt Shift"
+  },
+  {
+   "fieldname": "sec_what",
+   "fieldtype": "Section Break",
+   "label": "What happened"
+  },
+  {
+   "fieldname": "category",
+   "fieldtype": "Select",
+   "label": "Category",
+   "options": "Safety\nSpill or Leak\nEquipment Failure\nTheft or Security\nCustomer\nOther",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "severity",
+   "fieldtype": "Select",
+   "label": "Severity",
+   "options": "Low\nMedium\nHigh",
+   "default": "Low",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "col2",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Open\nResolved",
+   "default": "Open",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "reported_by",
+   "fieldtype": "Link",
+   "label": "Reported By",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text",
+   "label": "Description",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sec_res",
+   "fieldtype": "Section Break",
+   "label": "Resolution"
+  },
+  {
+   "fieldname": "resolution",
+   "fieldtype": "Text",
+   "label": "Resolution"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-24 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Forecourt Shift",
+ "name": "Forecourt Incident",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "permlevel": 0,
+   "role": "Station Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "permlevel": 0,
+   "role": "Area Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "permlevel": 0,
+   "role": "Assistant Station Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "permlevel": 0,
+   "role": "Forecourt Administrator",
+   "read": 1
+  },
+  {
+   "permlevel": 0,
+   "role": "Forecourt Director",
+   "read": 1
+  },
+  {
+   "permlevel": 0,
+   "role": "Business Executive",
+   "read": 1
+  },
+  {
+   "permlevel": 0,
+   "role": "Forecourt Supervisor",
+   "read": 1
+  }
+ ],
+ "sort_field": "incident_time",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "category",
+ "track_changes": 1
+}

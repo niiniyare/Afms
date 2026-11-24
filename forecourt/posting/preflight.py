@@ -56,6 +56,7 @@ def _check_not_already_posted(shift) -> None:
 		filters = {"fms_forecourt_shift": shift.name, "docstatus": 1}
 		if doctype == "Sales Invoice":
 			filters["is_return"] = 0
+			filters["fms_is_service_invoice"] = 0
 		existing = frappe.get_all(doctype, filters=filters, pluck="name", limit=1)
 		if existing:
 			_raise(

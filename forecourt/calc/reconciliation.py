@@ -34,6 +34,11 @@ def reconcile(rec: TankReconciliation) -> TankReconciliation:
 	return rec
 
 
+def tolerance_limit(net_sales: float, tol_pct: float = 0.5, tol_l: float = 20.0) -> float:
+	"""Largest variance in litres that still counts as within tolerance."""
+	return max(tol_l, net_sales * tol_pct / 100.0)
+
+
 def within_tolerance(
 	variance_l: float,
 	net_sales: float,
@@ -45,6 +50,4 @@ def within_tolerance(
 	The *larger* of tol_l and (net_sales * tol_pct / 100) applies,
 	so tiny sales don't trigger alerts (design guide 5.6).
 	"""
-	abs_var = abs(variance_l)
-	limit = max(tol_l, net_sales * tol_pct / 100.0)
-	return abs_var <= limit
+	return abs(variance_l) <= tolerance_limit(net_sales, tol_pct, tol_l)

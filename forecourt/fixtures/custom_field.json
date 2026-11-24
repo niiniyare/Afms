@@ -462,5 +462,38 @@
   "read_only": 1,
   "search_index": 1,
   "insert_after": "remarks"
+ },
+ {
+  "doctype": "Custom Field",
+  "name": "Sales Invoice-fms_is_service_invoice",
+  "dt": "Sales Invoice",
+  "module": "Forecourt Shift",
+  "fieldname": "fms_is_service_invoice",
+  "label": "Forecourt Service Invoice",
+  "fieldtype": "Check",
+  "insert_after": "fms_cashier",
+  "read_only": 1,
+  "default": "0",
+  "description": "Cash-paid service sold at the till and linked to a shift. Excluded from the shift's own sales posting."
+ },
+ {
+  "doctype": "Custom Field",
+  "name": "Sales Invoice-fms_vehicle",
+  "dt": "Sales Invoice",
+  "module": "Forecourt Shift",
+  "fieldname": "fms_vehicle",
+  "label": "Vehicle",
+  "fieldtype": "Data",
+  "insert_after": "fms_is_service_invoice"
+ },
+ {
+  "doctype": "Custom Field",
+  "name": "Sales Invoice-fms_driver",
+  "dt": "Sales Invoice",
+  "module": "Forecourt Shift",
+  "fieldname": "fms_driver",
+  "label": "Driver",
+  "fieldtype": "Data",
+  "insert_after": "fms_vehicle"
  }
 ]

@@ -6,7 +6,7 @@
  "engine": "InnoDB",
  "field_order": [
   "cashier","float_amount","col_break_1",
-  "fuel_amount","item_amount","debt_receipts","col_break_2","expected",
+  "fuel_amount","item_amount","service_amount","debt_receipts","col_break_2","expected",
   "section_accounted","cash_counted","col_break_3",
   "mobile","card","credit","voucher","expenses","drops","col_break_4",
   "accounted","difference","resolved"
@@ -17,6 +17,7 @@
   {"fieldname":"col_break_1","fieldtype":"Column Break"},
   {"fieldname":"fuel_amount","fieldtype":"Currency","label":"Fuel Amount","read_only":1},
   {"fieldname":"item_amount","fieldtype":"Currency","label":"Item Amount","read_only":1},
+  {"fieldname":"service_amount","fieldtype":"Currency","label":"Service Amount","read_only":1,"description":"Cash-paid service invoices linked to this shift for this cashier."},
   {"fieldname":"debt_receipts","fieldtype":"Currency","label":"Debt Receipts","read_only":1},
   {"fieldname":"col_break_2","fieldtype":"Column Break"},
   {"fieldname":"expected","fieldtype":"Currency","label":"Expected","read_only":1,"in_list_view":1},

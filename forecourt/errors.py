@@ -62,6 +62,7 @@ FMS_S121 = "FMS-S121"  # Opening meter reading or tank opening litres changed on
 FMS_S122 = "FMS-S122"  # Draft shift cannot be abandoned, or an abandoned shift was edited/submitted
 FMS_S123 = "FMS-S123"  # Meter or tank row added, deleted, duplicated or replaced after the shift was created
 FMS_S124 = "FMS-S124"  # Meter or tank row incomplete, or its fixed fields (nozzle, segment, price, basis) were changed
+FMS_S125 = "FMS-S125"  # Service invoice does not meet the shift service-invoice rules
 
 # ---------------------------------------------------------------------------
 # FMS-W1xx  Meters and drift

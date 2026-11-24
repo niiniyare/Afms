@@ -141,6 +141,10 @@ def tank_dip_query(user: str) -> str:
 	return _station_query("Tank Dip", user)
 
 
+def forecourt_incident_query(user: str) -> str:
+	return _station_query("Forecourt Incident", user)
+
+
 def tank_transfer_query(user: str) -> str:
 	return _station_query("Tank Transfer", user)
 

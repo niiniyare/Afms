@@ -215,7 +215,8 @@ def _make_cash_pe(
 ) -> str:
 	"""One cash PE per cashier — expected cash portion of the walk-in invoice.
 
-	Amount = expected total - debt_receipts - mobile - card - credit - voucher.
+	Amount = expected total - debt_receipts - service invoices - mobile - card - credit - voucher.
+	Service invoices post their own cash to the till, so they are not part of the walk-in invoice.
 	This is the balancing entry for the walk-in invoice; the JE (F14) then
 	corrects for expenses and the actual difference vs cash_counted.
 	"""
@@ -224,6 +225,7 @@ def _make_cash_pe(
 	cash_amount = flt(
 		flt(cashier_row.expected, 2)
 		- flt(cashier_row.debt_receipts, 2)
+		- flt(cashier_row.service_amount, 2)
 		- flt(cashier_row.mobile, 2)
 		- flt(cashier_row.card, 2)
 		- flt(cashier_row.credit, 2)

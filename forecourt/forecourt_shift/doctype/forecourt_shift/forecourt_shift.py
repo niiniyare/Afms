@@ -56,6 +56,7 @@ from forecourt.errors import (
 )
 from forecourt.forecourt_shift import openings as shift_openings
 from forecourt.forecourt_shift import row_guard
+from forecourt.forecourt_shift.service_invoice import service_totals
 
 
 def _overlapping_submitted_shift(doc) -> str | None:
@@ -1503,6 +1504,8 @@ class ForecourtShift(Document):
 			if row.cashier:
 				item_amount[row.cashier] += flt(row.amount)
 
+		service_amount = service_totals(self.name)
+
 		# credit per cashier from credit_sales
 		credit: dict[str, float] = defaultdict(float)
 		for row in self.credit_sales:
@@ -1543,6 +1546,7 @@ class ForecourtShift(Document):
 			c = row.cashier
 			row.fuel_amount = flt(fuel_amount.get(c, 0.0), 2)
 			row.item_amount = flt(item_amount.get(c, 0.0), 2)
+			row.service_amount = flt(service_amount.get(c, 0.0), 2)
 			row.debt_receipts = flt(debt_receipts.get(c, 0.0), 2)
 			row.cash_counted = flt(cash_counted.get(c, 0.0), 2)
 			row.mobile = flt(mobile.get(c, 0.0), 2)
@@ -1555,6 +1559,7 @@ class ForecourtShift(Document):
 			cb = calc_cashier.CashierBalance(
 				fuel_amount=row.fuel_amount,
 				item_amount=row.item_amount,
+				service_amount=row.service_amount,
 				debt_receipts=row.debt_receipts,
 				cash=row.cash_counted,
 				mobile=row.mobile,
@@ -1574,6 +1579,7 @@ class ForecourtShift(Document):
 		self.total_fuel_volume = flt(sum(flt(r.net_volume_l) for r in self.meter_readings), 3)
 		self.total_fuel_amount = flt(sum(flt(r.amount) for r in self.meter_readings), 2)
 		self.total_item_amount = flt(sum(flt(r.amount) for r in self.item_sales), 2)
+		self.total_service_amount = flt(sum(service_totals(self.name).values()), 2)
 		self.total_credit = flt(sum(flt(r.amount) for r in self.credit_sales), 2)
 
 		col_mobile = col_card = col_voucher = col_exp = col_drop = 0.0

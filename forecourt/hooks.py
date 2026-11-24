@@ -189,6 +189,7 @@ extend_bootinfo = "forecourt.boot.get_bootinfo"
 app_include_js = [
 	"/assets/forecourt/js/station_default.js",
 	"/assets/forecourt/js/report_filters.js",
+	"/assets/forecourt/js/forecourt_pages.js",
 ]
 
 # include js, css files in header of web template
@@ -313,6 +314,7 @@ permission_query_conditions = {
 	"Tank Calibration Chart": "forecourt.permissions.tank_calibration_chart_query",
 	"Meter Change": "forecourt.permissions.meter_change_query",
 	"Tank Dip": "forecourt.permissions.tank_dip_query",
+	"Forecourt Incident": "forecourt.permissions.forecourt_incident_query",
 	"Tank Transfer": "forecourt.permissions.tank_transfer_query",
 	"Forecourt Shift Template": "forecourt.permissions.forecourt_shift_template_query",
 	"Fuel Price Change": "forecourt.permissions.fuel_price_change_query",
@@ -335,6 +337,7 @@ has_permission = {
 	"Tank Calibration Chart": "forecourt.permissions.has_station_permission",
 	"Meter Change": "forecourt.permissions.has_station_permission",
 	"Tank Dip": "forecourt.permissions.has_station_permission",
+	"Forecourt Incident": "forecourt.permissions.has_station_permission",
 	"Tank Transfer": "forecourt.permissions.has_station_permission",
 	"Forecourt Shift Template": "forecourt.permissions.has_station_permission",
 	"Fuel Price Change": "forecourt.permissions.has_station_permission",
@@ -361,7 +364,10 @@ doc_events = {
 		"on_cancel": "forecourt.wetstock.stock_entry_hooks.on_cancel_stock_entry",
 	},
 	"Sales Invoice": {
-		"validate": "forecourt.forecourt_shift.price_hooks.set_fuel_price_on_invoice",
+		"validate": [
+			"forecourt.forecourt_shift.price_hooks.set_fuel_price_on_invoice",
+			"forecourt.forecourt_shift.service_invoice.validate_service_invoice",
+		],
 		"on_submit": "forecourt.forecourt_integrations.fiscal_hooks.on_submit_sales_invoice",
 		"on_cancel": [
 			"forecourt.forecourt_integrations.fiscal_hooks.on_cancel_sales_invoice",

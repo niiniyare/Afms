@@ -53,6 +53,7 @@
   "total_fuel_amount",
   "col_break_totals",
   "total_item_amount",
+  "total_service_amount",
   "total_credit",
   "col_break_totals2",
   "total_mobile",
@@ -390,6 +391,12 @@
    "fieldname": "total_item_amount",
    "fieldtype": "Currency",
    "label": "Total Item Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_service_amount",
+   "fieldtype": "Currency",
+   "label": "Total Service Amount",
    "read_only": 1
   },
   {
