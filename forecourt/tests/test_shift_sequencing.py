@@ -158,6 +158,7 @@ class TestBeforeInsertS116Gate(unittest.TestCase):
 
 		with (
 			patch(f"{_MODULE}.shift_openings.open_drafts", return_value=[]),
+			patch(f"{_MODULE}._overlapping_submitted_shift", return_value=None),
 			patch.object(frappe, "db", mock_db),
 			patch.object(frappe, "throw", side_effect=Exception("frappe.throw")) as mock_throw,
 		):

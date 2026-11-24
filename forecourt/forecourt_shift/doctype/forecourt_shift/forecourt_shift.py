@@ -58,6 +58,28 @@ from forecourt.forecourt_shift import openings as shift_openings
 from forecourt.forecourt_shift import row_guard
 
 
+def _overlapping_submitted_shift(doc) -> str | None:
+	"""Name of a submitted shift at this station whose window overlaps this one, if any."""
+	if not (doc.station and doc.shift_start and doc.shift_end):
+		return None
+	if doc.company and frappe.db.exists("DocType", "Forecourt Company Settings"):
+		if frappe.db.get_value("Forecourt Company Settings", doc.company, "allow_overlapping_shifts"):
+			return None
+	rows = frappe.get_all(
+		"Forecourt Shift",
+		filters={
+			"station": doc.station,
+			"docstatus": 1,
+			"name": ["!=", doc.name or ""],
+			"shift_start": ["<", doc.shift_end],
+			"shift_end": [">", doc.shift_start],
+		},
+		pluck="name",
+		limit=1,
+	)
+	return rows[0] if rows else None
+
+
 class ForecourtShift(Document):
 	# ------------------------------------------------------------------ F04 / F06 / F07 / F08 / F10 / F11 / F12 / F13 / F16
 	def before_submit(self) -> None:
@@ -343,24 +365,7 @@ class ForecourtShift(Document):
 		"""FMS-S110: shift window must not overlap another submitted shift at this station."""
 		if not self.station or not self.shift_start or not self.shift_end:
 			return
-		if self.company and frappe.db.exists("DocType", "Forecourt Company Settings"):
-			allow_overlap = frappe.db.get_value(
-				"Forecourt Company Settings", self.company, "allow_overlapping_shifts"
-			)
-			if allow_overlap:
-				return
-		overlapping = frappe.get_all(
-			"Forecourt Shift",
-			filters={
-				"station": self.station,
-				"docstatus": 1,
-				"name": ["!=", self.name or ""],
-				"shift_start": ["<", self.shift_end],
-				"shift_end": [">", self.shift_start],
-			},
-			fields=["name"],
-			limit=1,
-		)
+		overlapping = _overlapping_submitted_shift(self)
 		if overlapping:
 			items.append(
 				{
@@ -368,7 +373,7 @@ class ForecourtShift(Document):
 					"severity": "blocking",
 					"area": _("Shift"),
 					"message": _("[{0}] Shift window overlaps shift {1} at this station.").format(
-						FMS_S110, overlapping[0].name
+						FMS_S110, overlapping
 					),
 					"fix": _("Fix the date or template."),
 					"tab": None,
@@ -1150,6 +1155,14 @@ class ForecourtShift(Document):
 		self._find_previous_shift()
 		self._snapshot_station_settings()
 		self._compute_shift_window()
+		overlapping = _overlapping_submitted_shift(self)
+		if overlapping:
+			frappe.throw(
+				_("[{0}] Shift window overlaps shift {1} at this station. Fix the date or template.").format(
+					FMS_S110, overlapping
+				),
+				title=_("Cannot Create Shift"),
+			)
 		self._create_price_rows()
 		self._create_reading_rows()
 		self._create_cashier_rows()

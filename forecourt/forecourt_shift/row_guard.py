@@ -145,6 +145,7 @@ def check_shift_rows(doc, before) -> None:
 			errors[FMS_S121].append(_("Previous Shift was changed."))
 		_check_meter_rows(doc, before, errors)
 		_check_tank_rows(doc, before, errors)
+		_check_price_rows(doc, before, errors)
 
 	_throw(errors)
 
@@ -260,6 +261,41 @@ def _check_tank_rows(doc, before, errors) -> None:
 					_label_tank(stored), flt(row.get("opening_l"), 3), flt(stored.get("opening_l"), 3)
 				)
 			)
+
+
+PRICE_FIXED = ("item", "segment_no", "price", "effective_from")
+
+
+def _label_price(row) -> str:
+	return _("Price row {0} ({1}, segment {2})").format(
+		row.get("idx") or "?", row.get("item") or "-", row.get("segment_no") or "-"
+	)
+
+
+def _check_price_rows(doc, before, errors) -> None:
+	"""Prices are locked when the shift is created; only a posted Fuel Price Change adds a segment."""
+	old = {r.name: r for r in before.prices}
+	current = {r.name for r in doc.prices if r.name}
+
+	for name, row in old.items():
+		if name not in current:
+			errors[FMS_S123].append(_("{0} was deleted or replaced.").format(_label_price(row)))
+
+	for row in doc.prices:
+		stored = old.get(row.name) if row.name else None
+		if stored is None:
+			if not _split_allowed(doc):
+				errors[FMS_S123].append(
+					_("{0} was added after the shift was created.").format(_label_price(row))
+				)
+			continue
+		for key in PRICE_FIXED:
+			if not _same(row.get(key), stored.get(key)):
+				errors[FMS_S124].append(
+					_("{0}: {1} was changed from {2} to {3}.").format(
+						_label_price(stored), key, stored.get(key), row.get(key)
+					)
+				)
 
 
 # --------------------------------------------------------------------- child level
