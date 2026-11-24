@@ -10,7 +10,7 @@ import frappe
 from frappe import _
 from frappe.utils import date_diff, flt, today
 
-from forecourt.reports.common import permitted_stations
+from forecourt.reports.common import apply_station_permission
 
 
 def execute(filters=None):
@@ -44,31 +44,27 @@ def _columns():
 
 def _data(filters):
 	as_of = filters.get("date") or today()
-
-	# Station permission: Payment Entry has no direct station field, so we
-	# restrict by the shifts that belong to permitted stations.
-	permitted = permitted_stations()
-	if permitted is not None:
-		# restricted user — get shifts for permitted stations
-		if not permitted:
-			return []
-		shift_names = frappe.get_all(
-			"Forecourt Shift",
-			filters={"station": ["in", permitted], "docstatus": 1},
-			pluck="name",
-		)
-		if not shift_names:
-			return []
-
-	f = {"docstatus": 1, "clearance_date": ["is", "not set"], "payment_type": "Receive"}
+	f = {"docstatus": 1, "clearance_date": ["is", "not set"]}
 	if filters.get("company"):
 		f["company"] = filters["company"]
+	# Payment Entry carries no station field; scope restricted users through the shift link.
+	scope: dict = {}
+	if apply_station_permission(scope, filters):
+		return []
+	if scope.get("station"):
+		shifts = frappe.get_all(
+			"Forecourt Shift",
+			filters={"station": scope["station"]},
+			pluck="name",
+		)
+		if not shifts:
+			return []
+		f["fms_forecourt_shift"] = ["in", shifts]
 	if filters.get("mode_of_payment"):
 		f["mode_of_payment"] = filters["mode_of_payment"]
 
-	if permitted is not None:
-		f["fms_forecourt_shift"] = ["in", shift_names]
-
+	# Only Mobile Money and Card type entries (non-cash clearing)
+	f["payment_type"] = "Receive"
 	rows = frappe.get_all(
 		"Payment Entry",
 		filters=f,
