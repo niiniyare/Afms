@@ -2062,6 +2062,9 @@ def preview(shift_name: str) -> dict:
 	Returns totals and per-cashier/per-tank summaries.
 	"""
 	doc = frappe.get_doc("Forecourt Shift", shift_name)
+	doc.check_permission("read")
+	if doc.docstatus != 0 or doc.status in ("Abandoned", "Closing", "Closed"):
+		return {}
 	doc.validate()
 	return {
 		"total_fuel_volume": doc.total_fuel_volume,

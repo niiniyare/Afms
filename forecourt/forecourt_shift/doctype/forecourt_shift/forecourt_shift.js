@@ -105,29 +105,7 @@ frappe.ui.form.on("Forecourt Shift", {
 			frm.add_custom_button(
 				__("Abandon Draft"),
 				function () {
-					frappe.prompt(
-						{
-							fieldname: "reason",
-							fieldtype: "Small Text",
-							label: __("Reason"),
-							reqd: 1,
-							description: __(
-								"Nothing is deleted. The shift is locked and stops blocking new shifts."
-							),
-						},
-						(values) => {
-							frappe.call({
-								method: "forecourt.forecourt_shift.doctype.forecourt_shift.forecourt_shift.abandon_draft",
-								args: { shift_name: frm.docname, reason: values.reason },
-								freeze: true,
-								callback() {
-									frm.reload_doc();
-								},
-							});
-						},
-						__("Abandon draft shift {0}?", [frm.docname]),
-						__("Abandon")
-					);
+					_abandon_dialog(frm);
 				},
 				__("Tools")
 			);
@@ -185,12 +163,62 @@ frappe.ui.form.on("Forecourt Shift", {
 			);
 		}
 
+		if (frm.doc.status === "Abandoned") {
+			frm.disable_form();
+			frm.set_intro(
+				__("This shift was abandoned{0}. It is read-only.", [
+					frm.doc.abandon_reason
+						? ": " + frappe.utils.escape_html(frm.doc.abandon_reason)
+						: "",
+				]),
+				"red"
+			);
+		}
+
 		if (frm.doc.status === "Closing") {
 			frm.disable_save();
 			frm.set_intro(__("Closing in background…"), "blue");
 		}
 	},
 });
+
+function _abandon_dialog(frm) {
+	const dialog = new frappe.ui.Dialog({
+		title: __("Abandon draft shift {0}?", [frm.docname]),
+		fields: [
+			{
+				fieldname: "reason",
+				fieldtype: "Small Text",
+				label: __("Reason"),
+				reqd: 1,
+				description: __(
+					"Nothing is deleted. The shift is locked and stops blocking new shifts."
+				),
+			},
+		],
+		primary_action_label: __("Abandon"),
+		primary_action(values) {
+			dialog.disable_primary_action();
+			frappe.call({
+				method: "forecourt.forecourt_shift.doctype.forecourt_shift.forecourt_shift.abandon_draft",
+				args: { shift_name: frm.docname, reason: values.reason },
+				freeze: true,
+				callback(r) {
+					if (r.exc) {
+						dialog.enable_primary_action();
+						return;
+					}
+					dialog.hide();
+					frm.reload_doc();
+				},
+				error() {
+					dialog.enable_primary_action();
+				},
+			});
+		},
+	});
+	dialog.show();
+}
 
 function _add_cashier_resolve_button(frm, cdn) {
 	const row = locals["Shift Cashier"] && locals["Shift Cashier"][cdn];

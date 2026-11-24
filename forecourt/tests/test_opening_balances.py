@@ -439,6 +439,14 @@ class TestAbandonDraft(_Base):
 
 		return abandon_draft(shift.name, reason)
 
+	def test_preview_skips_abandoned_shift(self) -> None:
+		from forecourt.forecourt_shift.doctype.forecourt_shift.forecourt_shift import preview
+
+		shift = self.new_shift("2026-11-01")
+		self.assertIn("total_fuel_volume", preview(shift.name))
+		self._abandon(shift)
+		self.assertEqual(preview(shift.name), {})
+
 	def test_s116_message_lists_every_draft(self) -> None:
 		d1 = self.new_shift("2026-11-01")
 		d2 = self.new_shift("2026-11-02", allow_open_drafts=True)

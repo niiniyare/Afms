@@ -8,9 +8,7 @@ frappe.ui.form.on("Forecourt Shift", {
 	},
 
 	refresh(frm) {
-		if (!frm.is_new()) {
-			_schedule_preview(frm);
-		}
+		_schedule_preview(frm);
 	},
 });
 
@@ -138,8 +136,16 @@ frappe.ui.form.on("Shift Item Sale", {
 	},
 });
 
+function _preview_allowed(frm) {
+	return (
+		!frm.is_new() &&
+		frm.doc.docstatus === 0 &&
+		!["Abandoned", "Closing", "Closed"].includes(frm.doc.status)
+	);
+}
+
 function _schedule_preview(frm) {
-	if (frm.is_new()) return;
+	if (!_preview_allowed(frm)) return;
 	clearTimeout(frm._preview_timer);
 	frm._preview_timer = setTimeout(() => _run_preview(frm), 600);
 }
