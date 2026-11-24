@@ -2067,46 +2067,122 @@ def add_resolution(shift_name: str, resolution_for: str, ref: str) -> dict:
 	return {"name": row.name, "action": action, "amount": amount, "volume_l": volume_l}
 
 
+_PREVIEW_TOTALS = (
+	"total_fuel_volume",
+	"total_fuel_amount",
+	"total_item_amount",
+	"total_credit",
+	"total_mobile",
+	"total_card",
+	"total_cash",
+	"total_expenses",
+	"total_difference",
+	"total_tank_variance_l",
+)
+_PREVIEW_ROW_FIELDS = {
+	"meter_readings": (
+		"basis_meter",
+		"basis_volume_l",
+		"own_use_l",
+		"net_volume_l",
+		"amount",
+		"flag",
+		"drift_evol_mvol_l",
+		"drift_ecash_evol_l",
+		"drift_ecash_mvol_l",
+		"drift_breach",
+	),
+	"tank_dips": (
+		"opening_l",
+		"receipts_l",
+		"sales_l",
+		"own_use_l",
+		"transfers_l",
+		"expected_l",
+		"variance_l",
+		"variance_pct",
+		"within_tolerance",
+		"needs_approval",
+		"flag",
+	),
+	"cashiers": (
+		"fuel_amount",
+		"item_amount",
+		"debt_receipts",
+		"expected",
+		"cash_counted",
+		"mobile",
+		"card",
+		"credit",
+		"voucher",
+		"expenses",
+		"drops",
+		"accounted",
+		"difference",
+		"resolved",
+	),
+}
+
+
+def _drain_message_log() -> list:
+	log = [frappe.parse_json(m) if isinstance(m, str) else m for m in frappe.local.message_log]
+	frappe.local.message_log = []
+	return log
+
+
 @frappe.whitelist()
-def preview(shift_name: str) -> dict:
+def preview(shift_name: str, doc: str | None = None) -> dict:
 	"""Return a live calculation summary without saving.
 
-	Called by the client script on every change to give instant feedback.
-	Returns totals and per-cashier/per-tank summaries.
+	When ``doc`` (the form's JSON) is given the figures are computed from the
+	unsaved edits; otherwise from the saved shift. Nothing is written.
+	Returns totals, per-row computed values and the close-readiness list.
 	"""
-	doc = frappe.get_doc("Forecourt Shift", shift_name)
-	doc.check_permission("read")
-	if doc.docstatus != 0 or doc.status in ("Abandoned", "Closing", "Closed"):
+	saved = frappe.get_doc("Forecourt Shift", shift_name)
+	if doc:
+		saved.check_permission("write")
+		data = frappe.parse_json(doc)
+		if not isinstance(data, dict) or data.get("name") != shift_name:
+			frappe.throw(_("Preview document does not match shift {0}.").format(shift_name))
+		data["doctype"] = "Forecourt Shift"
+		shift = frappe.get_doc(data)
+		shift._doc_before_save = saved
+	else:
+		saved.check_permission("read")
+		shift = saved
+	if shift.docstatus != 0 or shift.status in ("Abandoned", "Closing", "Closed"):
 		return {}
-	doc.validate()
-	return {
-		"total_fuel_volume": doc.total_fuel_volume,
-		"total_fuel_amount": doc.total_fuel_amount,
-		"total_item_amount": doc.total_item_amount,
-		"total_credit": doc.total_credit,
-		"total_mobile": doc.total_mobile,
-		"total_card": doc.total_card,
-		"total_cash": doc.total_cash,
-		"total_expenses": doc.total_expenses,
-		"total_difference": doc.total_difference,
-		"total_tank_variance_l": doc.total_tank_variance_l,
-		"cashiers": [
-			{
-				"cashier": r.cashier,
-				"expected": r.expected,
-				"accounted": r.accounted,
-				"difference": r.difference,
-			}
-			for r in doc.cashiers
-		],
-		"tank_dips": [
-			{
-				"tank": r.tank,
-				"expected_l": r.expected_l,
-				"variance_l": r.variance_l,
-				"variance_pct": r.variance_pct,
-				"within_tolerance": r.within_tolerance,
-			}
-			for r in doc.tank_dips
-		],
+	if saved.docstatus != 0 or saved.status in ("Abandoned", "Closing", "Closed"):
+		return {}
+	try:
+		shift.validate()
+	except frappe.ValidationError:
+		messages = [m.get("message") if isinstance(m, dict) else str(m) for m in _drain_message_log()]
+		return {"errors": messages}
+	out: dict = {f: shift.get(f) for f in _PREVIEW_TOTALS}
+	out["status"] = shift.status
+	out["rows"] = {
+		table: {row.name: {f: row.get(f) for f in fields} for row in shift.get(table) if row.name}
+		for table, fields in _PREVIEW_ROW_FIELDS.items()
 	}
+	out["cashiers"] = [
+		{
+			"cashier": r.cashier,
+			"expected": r.expected,
+			"accounted": r.accounted,
+			"difference": r.difference,
+		}
+		for r in shift.cashiers
+	]
+	out["tank_dips"] = [
+		{
+			"tank": r.tank,
+			"expected_l": r.expected_l,
+			"variance_l": r.variance_l,
+			"variance_pct": r.variance_pct,
+			"within_tolerance": r.within_tolerance,
+		}
+		for r in shift.tank_dips
+	]
+	out["readiness"] = shift.get_close_readiness()
+	return out

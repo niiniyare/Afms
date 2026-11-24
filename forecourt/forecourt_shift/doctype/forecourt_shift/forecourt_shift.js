@@ -70,6 +70,10 @@ frappe.ui.form.on("Forecourt Shift", {
 		});
 	},
 
+	fms_render_readiness(frm) {
+		if (frm._fms_readiness_data) _render_readiness_panel(frm, frm._fms_readiness_data);
+	},
+
 	refresh(frm) {
 		_set_status_indicator(frm);
 

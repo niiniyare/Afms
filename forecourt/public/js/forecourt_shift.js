@@ -150,30 +150,73 @@ function _schedule_preview(frm) {
 	frm._preview_timer = setTimeout(() => _run_preview(frm), 600);
 }
 
+const _PREVIEW_TOTALS = [
+	"total_fuel_volume",
+	"total_fuel_amount",
+	"total_item_amount",
+	"total_credit",
+	"total_mobile",
+	"total_card",
+	"total_cash",
+	"total_expenses",
+	"total_difference",
+	"total_tank_variance_l",
+];
+
 function _run_preview(frm) {
+	if (!_preview_allowed(frm)) return;
 	frappe.call({
 		method: "forecourt.forecourt_shift.doctype.forecourt_shift.forecourt_shift.preview",
-		args: { shift_name: frm.doc.name },
+		args: { shift_name: frm.doc.name, doc: JSON.stringify(frm.doc) },
+		freeze: false,
 		callback(r) {
 			if (!r.message) return;
-			const d = r.message;
-			const fields = [
-				"total_fuel_volume",
-				"total_fuel_amount",
-				"total_item_amount",
-				"total_credit",
-				"total_mobile",
-				"total_card",
-				"total_cash",
-				"total_expenses",
-				"total_difference",
-				"total_tank_variance_l",
-			];
-			fields.forEach((f) => {
-				if (d[f] !== undefined) {
-					frm.set_value(f, d[f]);
+			_apply_preview(frm, r.message);
+		},
+		error() {},
+	});
+}
+
+function _apply_preview(frm, d) {
+	if (d.errors) {
+		frm._fms_preview_errors = d.errors;
+		_show_preview_errors(frm, d.errors);
+		return;
+	}
+	frm._fms_preview_errors = null;
+	_PREVIEW_TOTALS.forEach((f) => {
+		if (d[f] !== undefined && frm.doc[f] !== d[f]) {
+			frm.doc[f] = d[f];
+			frm.refresh_field(f);
+		}
+	});
+	Object.entries(d.rows || {}).forEach(([table, rows]) => {
+		let changed = false;
+		(frm.doc[table] || []).forEach((row) => {
+			const values = rows[row.name];
+			if (!values) return;
+			Object.entries(values).forEach(([f, v]) => {
+				if (row[f] !== v) {
+					row[f] = v;
+					changed = true;
 				}
 			});
-		},
+		});
+		if (changed) frm.refresh_field(table);
 	});
+	if (d.readiness) {
+		frm._fms_readiness_data = d.readiness;
+		frm.trigger("fms_render_readiness");
+	}
+}
+
+function _show_preview_errors(frm, errors) {
+	const $html = frm.fields_dict.readiness_html && frm.fields_dict.readiness_html.$wrapper;
+	if (!$html) return;
+	const items = errors.map((e) => `<li>${frappe.utils.escape_html(String(e))}</li>`).join("");
+	$html.html(
+		`<div class="alert alert-warning" style="margin:6px 0"><strong>${__(
+			"Cannot calculate yet"
+		)}</strong><ul style="margin:6px 0 0 16px">${items}</ul></div>`
+	);
 }
