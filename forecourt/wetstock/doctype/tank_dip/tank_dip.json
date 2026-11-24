@@ -173,7 +173,8 @@
    "read": 1,
    "write": 1,
    "create": 1,
-   "submit": 1
+   "submit": 1,
+   "report": 1
   },
   {
    "permlevel": 0,
@@ -181,12 +182,14 @@
    "read": 1,
    "write": 1,
    "create": 1,
-   "submit": 1
+   "submit": 1,
+   "report": 1
   },
   {
    "permlevel": 0,
    "role": "Forecourt Administrator",
-   "read": 1
+   "read": 1,
+   "report": 1
   },
   {
    "permlevel": 0,
@@ -231,7 +234,8 @@
   {
    "permlevel": 0,
    "role": "Forecourt Director",
-   "read": 1
+   "read": 1,
+   "report": 1
   },
   {
    "permlevel": 0,

@@ -19,8 +19,10 @@ from unittest.mock import MagicMock, call, patch
 
 _MODULE = "forecourt.forecourt_shift.doctype.forecourt_shift.forecourt_shift"
 _CREATE = "forecourt.forecourt_shift.create"
+_OPEN = "forecourt.forecourt_shift.openings"
 
 _TRANS_PATCHER = patch(f"{_MODULE}._", side_effect=lambda s, *a, **kw: s)
+_OPEN_TRANS_PATCHER = patch(f"{_OPEN}._", side_effect=lambda s, *a, **kw: s)
 _FLT_PATCHER = patch(
 	f"{_MODULE}.flt",
 	side_effect=lambda v, p=None, **kw: round(float(v or 0), p) if p is not None else float(v or 0),
@@ -43,6 +45,7 @@ def setUpModule():
 
 	_PATCHERS[:] = [
 		_TRANS_PATCHER,
+		_OPEN_TRANS_PATCHER,
 		_FLT_PATCHER,
 		_GET_DT_PATCHER,
 		patch.object(frappe, "db", _make_db_mock()),
@@ -112,36 +115,22 @@ class TestBeforeInsertS116Gate(unittest.TestCase):
 	"""SEQ-01/02: before_insert raises when a draft already exists at the station."""
 
 	def test_raises_when_draft_exists(self):
-		"""SEQ-01: before_insert throws S116 when db.get_value returns a shift name."""
-		import frappe
-
+		"""SEQ-01: before_insert throws S116 naming EVERY open draft."""
 		ForecourtShift = _import_shift()
 		doc = _make_shift(station="STA-001")
 
-		# Patch locally to be immune to module-level mock state.
-		mock_db = _make_db_mock()
-		mock_db.get_value.return_value = "SH-STA-001-001"
-
 		with (
-			patch.object(frappe, "db", mock_db),
-			patch.object(frappe, "throw", side_effect=Exception("frappe.throw")) as mock_throw,
+			patch(f"{_MODULE}.shift_openings.open_drafts", return_value=["SH-A", "SH-B"]),
+			patch(f"{_MODULE}.frappe.throw", side_effect=Exception("frappe.throw")) as mock_throw,
 		):
 			with self.assertRaises(Exception):
 				ForecourtShift.before_insert(doc)
 
-		# throw must have been called with FMS-S116 and docstatus=0 lookup.
 		mock_throw.assert_called_once()
-		self.assertIn("FMS-S116", str(mock_throw.call_args))
-		# Verify get_value used docstatus=0.
-		call_args_list = mock_db.get_value.call_args_list
-		found = any(
-			args[0] == "Forecourt Shift"
-			and isinstance(args[1], dict)
-			and args[1].get("docstatus") == 0
-			and args[1].get("station") == "STA-001"
-			for args, _ in call_args_list
-		)
-		self.assertTrue(found, f"Expected get_value with station+docstatus=0. Calls: {call_args_list}")
+		msg = str(mock_throw.call_args)
+		self.assertIn("FMS-S116", msg)
+		self.assertIn("SH-A", msg)
+		self.assertIn("SH-B", msg)
 
 	def test_no_raise_when_no_draft(self):
 		"""SEQ-02: before_insert proceeds normally when no draft exists."""
@@ -162,11 +151,13 @@ class TestBeforeInsertS116Gate(unittest.TestCase):
 			"_create_reading_rows",
 			"_create_cashier_rows",
 			"_create_tank_rows",
+			"_apply_opening_balances",
 			"_set_title",
 		):
 			setattr(doc, method, MagicMock())
 
 		with (
+			patch(f"{_MODULE}.shift_openings.open_drafts", return_value=[]),
 			patch.object(frappe, "db", mock_db),
 			patch.object(frappe, "throw", side_effect=Exception("frappe.throw")) as mock_throw,
 		):
@@ -256,29 +247,30 @@ class TestCreateShiftS116(unittest.TestCase):
 		return create
 
 	def test_refuses_when_draft_exists(self):
-		"""SEQ-07: create_shift() throws S116 when an open draft shift exists."""
+		"""SEQ-07: create_shift() throws S116 listing every open draft."""
 		import frappe
 
 		create = self._import_create()
 
+		mock_db = MagicMock()
+		mock_db.exists.return_value = True  # S119 passes (template exists)
+
 		with (
 			patch.object(frappe, "has_permission", MagicMock()),
-			patch(f"{_CREATE}.frappe.db") as mock_db,
-			patch(f"{_CREATE}.frappe.throw", side_effect=Exception("frappe.throw")) as mock_throw,
-			patch(f"{_CREATE}.frappe.get_doc", MagicMock()),
+			patch.object(frappe, "db", mock_db),
+			patch(f"{_CREATE}.open_drafts", return_value=["SH-D1", "SH-D2"]),
+			patch(f"{_CREATE}._", side_effect=lambda s, *a, **kw: s),
+			patch.object(frappe, "throw", side_effect=Exception("frappe.throw")) as mock_throw,
+			patch.object(frappe, "get_doc", MagicMock()),
 		):
-			# Template exists (S119 passes).
-			mock_db.exists.return_value = True
-			# Open draft shift found.
-			mock_db.get_value.return_value = "SH-STA-001-DRAFT"
-
-			with self.assertRaises(Exception) as ctx:
+			with self.assertRaises(Exception):
 				create.create_shift("STA-001", "Morning", "2026-11-01")
 
-			self.assertEqual(str(ctx.exception), "frappe.throw")
-			mock_throw.assert_called_once()
-			msg = str(mock_throw.call_args)
-			self.assertIn("FMS-S116", msg)
+		mock_throw.assert_called_once()
+		msg = str(mock_throw.call_args)
+		self.assertIn("FMS-S116", msg)
+		self.assertIn("SH-D1", msg)
+		self.assertIn("SH-D2", msg)
 
 	def test_passes_when_no_draft_exists(self):
 		"""SEQ-08: create_shift() does not raise S116 when no draft shift exists."""
@@ -294,6 +286,8 @@ class TestCreateShiftS116(unittest.TestCase):
 			patch(f"{_CREATE}.frappe.db") as mock_db,
 			patch(f"{_CREATE}.frappe.throw", side_effect=Exception("frappe.throw")),
 			patch(f"{_CREATE}._check_fuel_prices", MagicMock()),
+			patch(f"{_CREATE}.open_drafts", return_value=[]),
+			patch(f"{_CREATE}._", side_effect=lambda s, *a, **kw: s),
 			patch(f"{_CREATE}.frappe.get_doc", return_value=mock_shift),
 			patch(f"{_CREATE}.getdate", return_value="2026-11-01"),
 		):
