@@ -4,11 +4,11 @@ BUG-02  _compute_credit_sale_rates falls back to shift_start when sold_at is emp
 BUG-03  _create_cashier_rows creates rows from template; _sync_cashier_rows fills gaps.
 BUG-05  _compute_tank_dip_rows sets flag field server-side.
         _propagate_tank_resolution_reasons copies resolution reason to tank_dip.reason.
-BUG-06  _find_previous_shift includes draft shifts.
+BUG-06  _find_previous_shift is submitted-only (see PHASE-1 note below).
         _gate_previous_shift_open adds an attention item when previous is a draft.
 P3-1    Covered by JS; no Python test needed.
-BUG-04  JE back-link in journals.py requires integration test (frappe.db); covered by
-        test_shift_scenarios.py full-close assertions.
+BUG-04  JE back-link in journals.py requires a database; asserted in
+        test_golden_mvp.py after the golden shift closes.
 """
 
 from __future__ import annotations

@@ -330,6 +330,14 @@ class TestGoldenMVP(FMSTestCase):
 			"Shift status must be Closed after submission",
 		)
 
+		# BUG-04: the cashier resolution row links to the posted expense/difference JE
+		je_links = frappe.get_all(
+			"Shift Resolution",
+			filters={"parent": shift.name, "resolution_for": "Cashier"},
+			pluck="journal_entry",
+		)
+		self.assertTrue(je_links and all(je_links), "Cashier resolution must link to its Journal Entry")
+
 		# 7. MVP ledger counts (SLE must NOT be written)
 		self.assertEqual(
 			frappe.db.count("Nozzle Ledger Entry", {"forecourt_shift": shift.name}),
