@@ -614,3 +614,46 @@ class TestNewShiftDialogServer(_Base):
 		out = get_new_shift_defaults(self.station.name)
 		self.assertEqual([d["name"] for d in out["open_drafts"]], [d1.name])
 		self.assertIn("FMS-S116", out["draft_message"])
+
+
+class TestStockReconciliationValuation(_Base):
+	"""A tank Stock Reconciliation moves stock by the variance at cost and posts to Fuel Stock Variance."""
+
+	CODE = "KE-OB-SV"
+
+	def _receive(self, tank, qty: float, rate: float) -> None:
+		warehouse = frappe.db.get_value("Fuel Tank", tank.name, "warehouse")
+		item = frappe.db.get_value("Fuel Tank", tank.name, "item")
+		se = frappe.get_doc(
+			{
+				"doctype": "Stock Entry",
+				"stock_entry_type": "Material Receipt",
+				"company": self.company,
+				"posting_date": "2026-12-10",
+				"set_posting_time": 1,
+				"posting_time": "06:00:00",
+				"items": [{"item_code": item, "t_warehouse": warehouse, "qty": qty, "basic_rate": rate}],
+			}
+		)
+		se.flags.ignore_permissions = True
+		se.insert()
+		se.submit()
+
+	def test_variance_valued_at_cost_not_selling_price(self) -> None:
+		from forecourt.posting.stock import post_stock_reconciliations
+
+		self._receive(self.t_pms, 8000, 100)
+		shift = self.new_shift("2026-12-15", allow_open_drafts=True)
+		shift.prices = []
+		shift.append("prices", {"item": self.pms.name, "price": 180, "price_from": shift.shift_start})
+		self.tank(shift, self.t_pms.name).dip_l = 7300
+		self.tank(shift, self.t_ago.name).dip_l = 0
+
+		posted = post_stock_reconciliations(shift)
+		self.assertEqual(len(posted), 1)
+		sr = frappe.get_doc("Stock Reconciliation", posted[0])
+		self.assertAlmostEqual(flt(sr.items[0].valuation_rate), 100, places=2)
+		self.assertAlmostEqual(flt(sr.difference_amount), -700 * 100, places=2)
+		settings = frappe.get_cached_doc("Forecourt Company Settings", self.company)
+		self.assertTrue(settings.fuel_stock_variance_account)
+		self.assertEqual(sr.expense_account, settings.fuel_stock_variance_account)

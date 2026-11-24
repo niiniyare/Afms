@@ -60,6 +60,18 @@ make db               # mariadb shell on fms.localhost
 
 (See `Makefile` at bench root for full target list.)
 
+## Test run status and skipped tests
+
+`make test` on `test_fms` (2026-11-24, after the permission and child-row fixes): 120 unit, 126 old-class, 386 other tests pass. Twelve tests skip, all on purpose:
+
+| Skips | Test | Actual reason |
+|---|---|---|
+| 9 | `test_report_security_integration` | Needs Sales Ledger Entry data for stations `KE-NBO-ALPHA` and `KE-NBO-BRAVO`; `test_fms` has neither, so each test calls `skipTest`. Station-restricted report behaviour is covered instead by `test_role_permissions` (real restricted users). Seed both stations, or port the data into factories, before the pilot permission matrix. |
+| 2 | `test_meters` (Q-01, Q-02) | `@unittest.skip`: owner decisions Q-01 and Q-02 (reject a rollover tick or a full-cycle rollover) are still open. |
+| 1 | `test_calibration` (Q-06) | `@unittest.skip`: owner decision Q-06 (refuse a water dip deeper than the product dip) is still open. |
+
+The 9 integration-category skips are the same nine tests as the first row; the other three run in the general category.
+
 ## Upgrading
 
 ```bash

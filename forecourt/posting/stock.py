@@ -40,9 +40,9 @@ def post_stock_reconciliations(shift) -> list[str]:
 		if _book_qty_matches(dip_row.item, warehouse, posting_date, posting_time, qty):
 			continue
 
-		# Valuation rate: use the shift's selling price as a proxy.
-		# Required by ERPNext when stock is at zero or negative before the SR.
-		valuation_rate = _item_valuation_rate(shift, dip_row.item)
+		valuation_rate = _reconciliation_valuation_rate(
+			shift, dip_row.item, warehouse, posting_date, posting_time
+		)
 
 		sr = frappe.new_doc("Stock Reconciliation")
 		sr.company = shift.company
@@ -52,6 +52,9 @@ def post_stock_reconciliations(shift) -> list[str]:
 		sr.set_posting_time = 1
 		sr.fms_forecourt_shift = shift.name
 		sr.station = shift.station
+		variance_account = getattr(company_settings, "fuel_stock_variance_account", None)
+		if variance_account:
+			sr.expense_account = variance_account
 		sr.append(
 			"items",
 			{
@@ -200,11 +203,42 @@ def _till_account(station, company: str) -> str | None:
 	return station.till_accounts[0].account if station.till_accounts else None
 
 
-def _item_valuation_rate(shift, item_code: str) -> float:
-	"""Return the first matching shift price for the item, falling back to the
-	item's standard buying rate, then 0.0.  Used as SR valuation_rate when stock
-	is at zero or negative before the reconciliation.
+def _reconciliation_valuation_rate(
+	shift, item_code: str, warehouse: str, posting_date: str, posting_time: str
+) -> float:
+	"""Cost rate for a tank Stock Reconciliation.
+
+	A reconciliation must move the tank by the dip variance at cost (moving average), never
+	revalue the whole tank. Order: moving-average rate at shift end, Bin rate, last purchase
+	rate, item valuation rate. The shift selling price is the last resort, used only when the
+	item has no cost history at all (ERPNext rejects a zero rate for positive stock).
 	"""
+	from erpnext.stock.stock_ledger import get_previous_sle
+
+	sle = get_previous_sle(
+		{
+			"item_code": item_code,
+			"warehouse": warehouse,
+			"posting_date": posting_date,
+			"posting_time": posting_time,
+		}
+	)
+	rate = flt(sle.get("valuation_rate")) if sle else 0.0
+	if rate <= 0:
+		rate = flt(
+			frappe.db.get_value("Bin", {"item_code": item_code, "warehouse": warehouse}, "valuation_rate")
+		)
+	if rate <= 0:
+		rate = flt(frappe.db.get_value("Item", item_code, "last_purchase_rate"))
+	if rate <= 0:
+		rate = flt(frappe.db.get_value("Item", item_code, "valuation_rate"))
+	if rate <= 0:
+		rate = _item_valuation_rate(shift, item_code)
+	return flt(rate, 4)
+
+
+def _item_valuation_rate(shift, item_code: str) -> float:
+	"""Last-resort rate: the shift selling price, then the item's standard selling rate, then 0.0."""
 	for row in shift.prices:
 		if row.item == item_code and flt(row.price):
 			return flt(row.price, 2)
