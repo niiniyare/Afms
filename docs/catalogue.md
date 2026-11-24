@@ -174,6 +174,7 @@ Every FMS DocType, grouped by module, with its kind and the place a user reaches
 | Fuel Price Change (+ Fuel Price Change Item) | Transaction | Ws Shifts, Ws Forecourt Operations (approval) |
 | Forecourt Shift (+ Shift Price, Shift Meter Reading, Shift Tank Dip, Shift Cashier, Shift Cash Count, Shift Credit Sale, Shift Item Sale, Shift Collection, Shift Resolution; **(P)** Shift Stock Count, Shift Stock Count Detail, Shift Service, Shift FCC Exception) | Transaction | Ws Forecourt (*New Shift*, *Open Shifts*), Ws Shifts; Form: Station button *New Shift* |
 | Shift Correction (+ Shift Correction Item) | Transaction | Ws Shifts; Form: Forecourt Shift button *Correct* |
+| Forecourt Incident | Transaction | Desk page *Operations* (Incidents section); sidebar *Forecourt Shift* (needs owner approval, overrides D31; section 8.7) |
 
 **Forecourt Finance**
 
@@ -838,6 +839,31 @@ Added to Purchase Receipt as the custom field `fms_delivery_dips` (section 12).
 
 ---
 
+### 8.7 Forecourt Incident (needs owner approval; overrides D31)
+
+A simple record of something that happened at the station. It posts nothing: no GL, stock or payment document. Cashier shortages and tank losses stay with variance reasons (design guide 9.1); this record is for the narrative (spill, equipment failure, security, customer).
+
+| Attribute | Value |
+|---|---|
+| module | Forecourt Shift |
+| is_submittable | 0 |
+| autoname | `format:INC-{station}-{YYYY}-{#####}` |
+| sort_field | `incident_time` desc |
+| Permissions | Station Manager, Area Manager, Assistant Station Manager: R W C · Forecourt Supervisor, Forecourt Administrator, Forecourt Director, Business Executive: R. Station scope by `permission_query_conditions` and `has_permission` hooks (`permissions.py`). |
+
+| Fieldname | Type | Options | Flags | Notes |
+|---|---|---|---|---|
+| station | Link | Station | R | |
+| company | Link | Company | RO | Fetched from the station |
+| incident_time | Datetime | | R | Default now |
+| shift | Link | Forecourt Shift | | Must belong to the same station |
+| category | Select | Safety, Spill or Leak, Equipment Failure, Theft or Security, Customer, Other | R | |
+| severity | Select | Low, Medium, High | R | Default Low |
+| status | Select | Open, Resolved | R | *Resolved* needs a resolution |
+| reported_by | Link | Employee | | |
+| description | Text | | R | |
+| resolution | Text | | | |
+
 ## 9. Level 5: Forecourt Shift
 
 ### 9.1 Forecourt Shift
@@ -885,7 +911,7 @@ Added to Purchase Receipt as the custom field `fms_delivery_dips` (section 12).
 | Cashiers | cashiers, cash_counts, collections | Shift Cashier, Shift Cash Count, Shift Collection |
 | Review | resolutions | Shift Resolution |
 
-**Totals (read only)**: `total_fuel_volume`, `total_fuel_amount`, `total_item_amount`, `total_credit`, `total_mobile`, `total_card`, `total_cash`, `total_expenses`, `total_difference`, `total_tank_variance_l`, `posting_summary` (HTML, the reconciliation summary).
+**Totals (read only)**: `total_fuel_volume`, `total_fuel_amount`, `total_item_amount`, `total_service_amount` (service invoices, from the same query as `Shift Cashier.service_amount`), `total_credit`, `total_mobile`, `total_card`, `total_cash`, `total_expenses`, `total_difference`, `total_tank_variance_l`, `posting_summary` (HTML, the reconciliation summary).
 
 **Controller outline**
 
@@ -974,6 +1000,7 @@ All are `istable` 1, `editable_grid` 1, module Forecourt Shift.
 | cashier | Link | Employee | R | |
 | float_amount | Currency | | | |
 | fuel_amount, item_amount, debt_receipts | Currency | | RO | |
+| service_amount | Currency | | RO | Submitted service invoices of this cashier on the shift (Sales Invoice `fms_is_service_invoice`); already inside the shift's payment totals, so it is not added to `expected` twice |
 | expected | Currency | | RO | |
 | cash_counted | Currency | | RO | Sum of Shift Cash Count rows, base currency |
 | mobile, card, credit, voucher, expenses, drops | Currency | | RO | Sums of collections |
@@ -1210,7 +1237,7 @@ All shipped as fixtures (`Custom Field`, `Property Setter`) filtered by `module 
 | Item | `fms_is_fuel` (Check, I) | Fuel items |
 | Employee | `fms_is_forecourt_cashier` (Check, I), `fms_default_station` (Link Station) | Cashier selection |
 | Customer | `fms_is_walk_in` (Check), `fms_station` (Link Station) | Walk-in customer per station |
-| Sales Invoice | `fms_forecourt_shift` (Link, I, RO), `fms_cashier` (Link Employee, I), `fms_fiscal_status` (Select: Pending/Submitted/Failed/Cancelled, RO), `fms_fiscal_receipt_no` (Data, RO), `fms_fiscal_signature` (Small Text, RO), `fms_fiscal_qr` (Small Text, Hidden, RO) | Generated invoices, and POS sales when POS creates Sales Invoices; fiscal fields store eTIMS / KRA receipt data |
+| Sales Invoice | `fms_forecourt_shift` (Link, I, RO), `fms_cashier` (Link Employee, I), `fms_fiscal_status` (Select: Pending/Submitted/Failed/Cancelled, RO), `fms_fiscal_receipt_no` (Data, RO), `fms_fiscal_signature` (Small Text, RO), `fms_fiscal_qr` (Small Text, Hidden, RO), `fms_is_service_invoice` (Check, RO), `fms_vehicle` (Link Customer Vehicle), `fms_driver` (Data) | Generated invoices, and POS sales when POS creates Sales Invoices; fiscal fields store eTIMS / KRA receipt data. A service invoice is a native Sales Invoice (`is_pos`, `update_stock = 0`, walk-in customer, till account of the Station) created from the Sales & Cash page; it feeds `Shift Cashier.service_amount` and `Forecourt Shift.total_service_amount`, never a second payment or revenue entry |
 | Delivery Note | `fms_forecourt_shift` (Link, I, RO), `fms_cashier` (Link Employee) | Credit sales when the company invoices monthly (design guide D26) |
 | POS Invoice | `fms_forecourt_shift` (Link, I), `fms_cashier` (Link Employee, I) | Pulling shop sales |
 | Payment Entry | `fms_forecourt_shift` (Link, I, RO), `fms_cashier` (Link Employee), `fms_provider` (Link Payment Provider), `fms_till_or_terminal` (Data), `fms_transaction_time` (Datetime) | Per-transaction reconciliation; `reference_no` and `reference_date` are standard |
@@ -1640,6 +1667,7 @@ Each working workspace carries a short **Module Onboarding** panel that disappea
 | Form buttons and keyboard shortcuts | Client scripts in `forecourt/public/js/` (one file per DocType) |
 | Default workspace on user creation | `after_insert` hook on User (2.5) |
 | Count shortcuts | `stats_filter` in workspace JSON; checked in the workspace task so each count equals its list |
+| Desk pages and sidebar | Three independent pages in `forecourt_shift/page/`: `forecourt-overview` (Overview), `station-operations` (Operations; the slug avoids the Workspace *Forecourt Operations*) and `forecourt-sales-cash` (Sales & Cash). Their data comes from whitelisted methods in `forecourt/api/` (`overview`, `operations`, `sales_cash`) that enforce station scope on the server (`api/scope.py`); shared page helpers are in `public/js/forecourt_pages.js`. The *Forecourt Shift* Sidebar (`forecourt_shift/sidebar/`) lists Transactions, Masters and Reports around the three pages. The pages are not tabs of the Forecourt Shift form; they read and write the existing DocTypes and add no accounting of their own |
 | Tasks | Section H of TASKS.md (reports and workspaces). (P) items go to FMS-Q when accepted. |
 
 ---

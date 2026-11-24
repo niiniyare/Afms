@@ -1371,6 +1371,7 @@ Every validation raises a coded message with a plain-language cause and fix. The
 | FMS-S110 | Shift window overlaps shift SH-… at this station | Wrong template or date | Fix the date or template |
 | FMS-S111 | 3 payment feed entries in the shift window are not assigned to a cashier | Till not mapped to a cashier | Assign each entry to a cashier |
 | FMS-S115 | Test volume on D01-N2 (60 L) is above the nozzle's limit (20 L) | Test litres typed wrong, or tests used to hide sales | Correct the test volume, or ask the administrator to review the nozzle limit |
+| FMS-S125 | Service invoice on shift SH-… is not allowed (shift is closed, cashier is not on the shift, no service line, or a stock item was used) | Invoice made outside the shift rules | Open the shift, add the cashier, and use non-stock service items (Sales & Cash page, *New Service Invoice*) |
 | FMS-W102 | Meter value exceeds the nozzle's maximum | Wrong meter_max on the nozzle or typing error | Check the nozzle master |
 | FMS-T201 | No calibration chart valid on this date for tank T2 | Chart missing or dated later (chart mode only) | Add or re-date the chart, or switch the tank to *Litres entered directly* |
 | FMS-T202 | Dip exceeds the chart's maximum depth | Wrong tank or typing error | Re-check the dip |
@@ -1599,7 +1600,7 @@ D19 was decided by the owner. The others are **Proposed**: defaults written into
 | D28 | Proposed | Overlapping shifts | Company setting, default off; when on, FMS-S110 is skipped (6.1) | Never allowed |
 | D29 | Proposed | Pump test limit | Optional `max_test_volume_l` per nozzle; above it the close is blocked (FMS-S115) (5.3) | Reason instead of block |
 | D30 | Proposed | Temperature and density | Recorded only in Phases 0–3; compensation is backlog epic P7 (5.8) | Build compensation now |
-| D31 | Proposed | Incidents (drive-offs, spillage) | No incident DocType: variance reasons *Drive-off* (cashier) and *Spillage* (tank) (9.1) | Separate incident document with its own stock entry |
+| D31 | Proposed, **owner approval needed**: the UI build adds a simple Forecourt Incident record (no accounting, catalogue 8.7) | Incidents (drive-offs, spillage) | No incident DocType: variance reasons *Drive-off* (cashier) and *Spillage* (tank) (9.1) | Separate incident document with its own stock entry |
 | D32 | Proposed | Opening the next shift | Manager creates it (pre-filled); no automatic opening (6.1) | Auto-open after close |
 | D33 | Proposed | Migration from the Odoo prototype | No transactional history migrated; the pilot's masters, meter positions, tank stock and opening balances are loaded in FMS-N01; the Odoo database is kept read-only for audit | Migrate meter and dip logs |
 | D34 | Proposed | Records created by masters | Walk-in customer, tank warehouse and default accounts are created by code in `forecourt/setup/`, which may use `ignore_permissions` (16.1, CLAUDE.md) | Give FMS roles create rights on Customer, Warehouse, Account |
