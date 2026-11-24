@@ -10,6 +10,7 @@ from frappe import _
 from frappe.utils import flt, get_datetime
 
 from forecourt.errors import FMS_C505, FMSValidationError
+from forecourt.posting.tax import invoice_rate, item_tax_rates, item_tax_template
 
 
 def post_credit_invoices(shift) -> list[str]:
@@ -182,7 +183,12 @@ def _walkin_items(shift, tank_wh: dict[str, str], station) -> list[dict]:
 			{
 				"item_code": row.item,
 				"qty": flt(row.qty, 3),
-				"rate": flt(row.rate, 2),
+				"rate": invoice_rate(
+					row.item,
+					flt(row.rate),
+					shift.company,
+					str(get_datetime(shift.shift_end).date()),
+				),
 				"warehouse": warehouse,
 			}
 		)
@@ -219,10 +225,38 @@ def _make_invoice(
 		if "price_list_rate" not in item:
 			item["price_list_rate"] = item.get("rate", 0.0)
 		si.append("items", item)
+	_apply_item_taxes(si, posting_date)
 	si.flags.ignore_permissions = True
 	si.insert(ignore_permissions=True)
 	si.submit()
 	return si.name
+
+
+def _apply_item_taxes(si, posting_date: str) -> None:
+	"""Tax rows from the lines' Item Tax Templates; every row is included in the line rate.
+
+	ERPNext reads each line's rate per account from the line's item tax template, so a line
+	without a template (or with a 0% rate for an account) is taxed at 0 on that account.
+	"""
+	heads: dict[str, None] = {}
+	for line in si.items:
+		template = item_tax_template(line.item_code, si.company, posting_date)
+		if not template:
+			continue
+		line.item_tax_template = template
+		for head in item_tax_rates(line.item_code, si.company, posting_date):
+			heads.setdefault(head)
+	for head in heads:
+		si.append(
+			"taxes",
+			{
+				"charge_type": "On Net Total",
+				"account_head": head,
+				"description": head,
+				"rate": 0,
+				"included_in_print_rate": 1,
+			},
+		)
 
 
 def post_walkin_credit_note(shift, item: str, qty: float, rate: float, warehouse: str) -> str:
@@ -280,6 +314,7 @@ def _post_walkin_credit_note(shift, item: str, qty: float, rate: float, warehous
 			"warehouse": warehouse,
 		},
 	)
+	_apply_item_taxes(cn, str(posting_dt.date()))
 	cn.flags.ignore_permissions = True
 	cn.insert(ignore_permissions=True)
 	cn.submit()

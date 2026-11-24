@@ -88,6 +88,10 @@ FMS_T206 = "FMS-T206"  # GRN missing delivery dip for a required tank
 
 FMS_P301 = "FMS-P301"  # Mode of Payment has no account for company
 FMS_P302 = "FMS-P302"  # Negative stock in tank warehouse
+FMS_P303 = "FMS-P303"  # Station has no till account (or no safe account when drops are posted)
+FMS_P304 = "FMS-P304"  # Forecourt Company Settings account missing for a posting this shift needs
+FMS_P305 = "FMS-P305"  # Shift already has posted documents; posting is not repeated
+FMS_P306 = "FMS-P306"  # Expense Type has no expense account for the company
 FMS_P399 = "FMS-P399"  # Unexpected error; see Error Log for details
 
 # ---------------------------------------------------------------------------

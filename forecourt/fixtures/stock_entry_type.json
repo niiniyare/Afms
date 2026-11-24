@@ -1,0 +1,8 @@
+[
+  {
+    "doctype": "Stock Entry Type",
+    "name": "Fuel Own Use",
+    "purpose": "Material Issue",
+    "add_to_transit": 0
+  }
+]

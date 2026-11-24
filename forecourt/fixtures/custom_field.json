@@ -12,6 +12,19 @@
  },
  {
   "doctype": "Custom Field",
+  "name": "Item-fms_price_includes_tax",
+  "dt": "Item",
+  "module": "Forecourt Setup",
+  "fieldname": "fms_price_includes_tax",
+  "label": "Price Includes Tax",
+  "fieldtype": "Check",
+  "default": "1",
+  "depends_on": "eval:!doc.fms_is_fuel",
+  "insert_after": "fms_is_fuel",
+  "description": "Shop items only. Untick when the shift rate excludes tax; the tax from the Item Tax Template is added on top. Fuel prices are always what the customer pays."
+ },
+ {
+  "doctype": "Custom Field",
   "name": "Employee-fms_is_forecourt_cashier",
   "dt": "Employee",
   "module": "Forecourt Setup",

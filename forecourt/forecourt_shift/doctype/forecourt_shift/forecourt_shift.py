@@ -145,8 +145,11 @@ class ForecourtShift(Document):
 		from forecourt.posting import journals as posting_journals
 		from forecourt.posting import ledgers as posting_ledgers
 		from forecourt.posting import payments as posting_payments
+		from forecourt.posting import preflight as posting_preflight
 		from forecourt.posting import sales as posting_sales
 		from forecourt.posting import stock as posting_stock
+
+		posting_preflight.run(self)
 
 		# F13: invoices first (stock consumption before tank adjustment)
 		credit_invoices = posting_sales.post_credit_invoices(self)
@@ -1173,8 +1176,16 @@ class ForecourtShift(Document):
 	# ------------------------------------------------------------------ F03 helpers
 
 	def _compute_item_sale_amounts(self) -> None:
+		"""Amount is what the customer pays: tax-exclusive shop items are grossed up like the invoice."""
+		from forecourt.posting.tax import invoice_rate
+
+		on_date = str(get_datetime(self.shift_end).date()) if self.shift_end else None
 		for row in self.item_sales:
-			row.amount = flt(flt(row.qty) * flt(row.rate), 2)
+			if row.pos_invoice or not row.item:
+				row.amount = flt(flt(row.qty) * flt(row.rate), 2)
+				continue
+			rate = invoice_rate(row.item, flt(row.rate), self.company, on_date)
+			row.amount = flt(flt(row.qty) * rate, 2)
 
 	def _compute_meter_rows(self) -> None:
 		for row in self.meter_readings:
