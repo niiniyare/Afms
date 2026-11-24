@@ -273,3 +273,47 @@ class TestCompleteDraftEntry(_Base):
 		self.assertAlmostEqual(flt(tank.receipts_l), 1000, places=2)
 		self.assertAlmostEqual(flt(tank.expected_l), 8300, places=2)
 		self.assertAlmostEqual(flt(tank.variance_l), 0, places=2)
+
+	def test_complete_draft_submits_and_posts(self) -> None:
+		orig = frappe.db.get_single_value("Stock Settings", "allow_negative_stock") or 0
+		frappe.db.set_single_value("Stock Settings", "allow_negative_stock", 1)
+		try:
+			shift = self.new_shift("2026-11-01")
+			self._enter_everything(shift)
+			shift.save()
+			shift.reconcile()
+			shift.reload()
+			shift.submit()
+		finally:
+			frappe.db.set_single_value("Stock Settings", "allow_negative_stock", orig)
+
+		self.assertEqual(frappe.db.get_value("Forecourt Shift", shift.name, "status"), "Closed")
+		by_shift = {"forecourt_shift": shift.name}
+		self.assertEqual(frappe.db.count("Nozzle Ledger Entry", by_shift), 2)
+		self.assertEqual(frappe.db.count("Wetstock Ledger Entry", by_shift), 2)
+		self.assertEqual(frappe.db.count("Cashier Ledger Entry", by_shift), 1)
+		nle = frappe.get_all(
+			"Nozzle Ledger Entry", filters={**by_shift, "nozzle": self.n1.name}, fields=["net_l", "amount"]
+		)
+		self.assertAlmostEqual(flt(nle[0].net_l), 700, places=2)
+		invoices = frappe.get_all(
+			"Sales Invoice",
+			filters={"fms_forecourt_shift": shift.name, "docstatus": 1},
+			fields=["customer", "grand_total"],
+		)
+		credit = [i for i in invoices if i.customer == self.customer]
+		self.assertEqual(len(credit), 1)
+		self.assertEqual(flt(credit[0].grand_total), 18000)
+		vouchers = []
+		for dt in ("Sales Invoice", "Payment Entry", "Journal Entry", "Stock Reconciliation"):
+			vouchers += frappe.get_all(
+				dt, filters={"fms_forecourt_shift": shift.name, "docstatus": 1}, pluck="name"
+			)
+		gl = frappe.get_all(
+			"GL Entry",
+			filters={"voucher_no": ["in", vouchers], "is_cancelled": 0},
+			fields=["debit", "credit"],
+		)
+		debit = sum(flt(r.debit) for r in gl)
+		self.assertGreater(debit, 0)
+		self.assertAlmostEqual(debit, sum(flt(r.credit) for r in gl), places=2)
