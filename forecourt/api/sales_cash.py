@@ -13,7 +13,7 @@ from frappe import _
 from frappe.utils import flt
 
 from forecourt.api.operations import SHIFT_LIST_LIMIT, _default_shift, _is_editable, _load_shift, _names
-from forecourt.api.overview import _route
+from forecourt.api.overview import _route, shift_progress
 from forecourt.api.scope import resolve_stations
 from forecourt.forecourt_shift.service_invoice import service_invoices, service_totals
 
@@ -40,23 +40,32 @@ def get_sales_cash(station: str | None = None, shift: str | None = None) -> dict
 	out = {
 		"needs_station": False,
 		"station": {"name": st.name, "station_name": st.station_name, "company": st.company},
-		"shifts": [{**s, "shift_date": str(s.shift_date)} for s in shifts],
+		"shifts": [],
 		"shift": None,
 	}
 	if not chosen:
 		return out
 
 	doc = _load_shift(chosen, st.name)
+	if doc.name not in {s.name for s in shifts}:
+		shifts.append(frappe._dict(_shift_row(doc)))
+	out["shifts"] = [_shift_entry(s) for s in shifts]
 	currency = frappe.get_cached_value("Company", doc.company, "default_currency")
 	out["currency"] = currency
+	state = _state(doc)
+	progress = shift_progress(doc)
 	out["shift"] = {
 		"name": doc.name,
 		"status": doc.status,
 		"docstatus": doc.docstatus,
 		"shift_date": str(doc.shift_date),
 		"editable": _is_editable(doc),
+		**state,
+		"incomplete": state["provisional"] and bool(progress["missing"]),
+		"missing": progress["missing"][:5] if state["provisional"] else [],
+		"missing_count": len(progress["missing"]) if state["provisional"] else 0,
 	}
-	out["summary"] = _summary(doc)
+	out["summary"] = {**_summary(doc), "provisional": state["provisional"]}
 	out["service_invoices"] = _service_invoices(doc)
 	out["collections"] = _collections(doc)
 	out["receipts_floats"] = _receipts_and_floats(doc)
@@ -67,6 +76,41 @@ def get_sales_cash(station: str | None = None, shift: str | None = None) -> dict
 		"form": _route(["Form", "Forecourt Shift", doc.name]),
 	}
 	return out
+
+
+def _state(doc) -> dict:
+	"""Posted only once the shift is submitted. A draft's figures are working numbers, not results."""
+	if doc.docstatus == 1:
+		return {"state": "Posted", "state_label": _("Posted"), "posted": True, "provisional": False}
+	if doc.docstatus == 2:
+		return {"state": "Cancelled", "state_label": _("Cancelled"), "posted": False, "provisional": False}
+	return {"state": "Draft", "state_label": _("Draft"), "posted": False, "provisional": True}
+
+
+def _shift_row(doc) -> dict:
+	return {
+		"name": doc.name,
+		"status": doc.status,
+		"shift_date": doc.shift_date,
+		"shift_template": doc.shift_template,
+		"docstatus": doc.docstatus,
+	}
+
+
+def _shift_entry(row) -> dict:
+	state = _state(row)
+	label = f"{row.name} · {state['state_label']}"
+	if state["provisional"]:
+		label += f" ({_(row.status)})"
+	return {
+		"name": row.name,
+		"status": row.status,
+		"shift_date": str(row.shift_date),
+		"shift_template": row.shift_template,
+		"docstatus": row.docstatus,
+		"state": state["state"],
+		"label": label,
+	}
 
 
 @frappe.whitelist()

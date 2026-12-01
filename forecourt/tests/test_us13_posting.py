@@ -187,7 +187,8 @@ class TestUS13Posting(FMSTestCase):
 			}
 		)
 
-		# Opening stock at cost the day before the shift: PMS 150, AGO 140, water 30, newspaper 70.
+		# Opening stock at cost the day before the shift: PMS 150, AGO 140. The two shop-style item rows are
+		# non-stock service items: dry stock is outside the MVP and FMS-S126 refuses stock items there.
 		sr = _doc(
 			{
 				"doctype": "Stock Reconciliation",
@@ -200,8 +201,6 @@ class TestUS13Posting(FMSTestCase):
 				"items": [
 					{"item_code": cls.pms.name, "warehouse": cls.wh_pms, "qty": 8000, "valuation_rate": 150},
 					{"item_code": cls.ago.name, "warehouse": cls.wh_ago, "qty": 4200, "valuation_rate": 140},
-					{"item_code": cls.water.name, "warehouse": cls.shop_wh, "qty": 100, "valuation_rate": 30},
-					{"item_code": cls.news.name, "warehouse": cls.shop_wh, "qty": 50, "valuation_rate": 70},
 				],
 			}
 		)
@@ -360,7 +359,7 @@ class TestUS13Posting(FMSTestCase):
 				"item_name": label,
 				"item_group": "Products",
 				"stock_uom": "Nos",
-				"is_stock_item": 1,
+				"is_stock_item": 0,
 				"fms_price_includes_tax": includes_tax,
 				"taxes": [{"item_tax_template": template}],
 			}
@@ -798,8 +797,9 @@ class TestUS13Posting(FMSTestCase):
 
 		self.assertAlmostEqual(stock(self.pms.name, self.wh_pms), 6780, places=3)
 		self.assertAlmostEqual(stock(self.ago.name, self.wh_ago), 13290, places=3)
-		self.assertAlmostEqual(stock(self.water.name, self.shop_wh), 90, places=3)
-		self.assertAlmostEqual(stock(self.news.name, self.shop_wh), 46, places=3)
+		self.assertEqual(
+			frappe.db.count("Stock Ledger Entry", {"item_code": ["in", [self.water.name, self.news.name]]}), 0
+		)
 
 	def test_tank_variance_reconciliations_move_tank_by_the_dip_variance_at_cost(self) -> None:
 		by_item = {}
@@ -841,8 +841,8 @@ class TestUS13Posting(FMSTestCase):
 		self.assertAlmostEqual(pms_qty + 30, 1200, places=3)  # litres through the meters
 
 	def test_cost_of_goods_follows_stock_valuation(self) -> None:
-		# 1,170 L PMS at 150 + 700 L AGO and 200 L AGO at 140 + 10 water at 30 + 4 newspapers at 70
-		expected = 1170 * 150 + 900 * 140 + 10 * 30 + 4 * 70
+		# 1,170 L PMS at 150 + 700 L AGO and 200 L AGO at 140; non-stock service rows carry no cost of goods
+		expected = 1170 * 150 + 900 * 140
 		sle = frappe.get_all(
 			"Stock Ledger Entry",
 			filters={"voucher_no": ["in", self.sales_invoices], "is_cancelled": 0},

@@ -69,7 +69,7 @@ def _columns() -> list[dict]:
 
 
 def _data(filters: dict) -> tuple[list[dict], list[dict]]:
-	f: dict = {"disabled": 0}
+	f: dict = {"status": "Active"}
 	if filters.get("company"):
 		f["company"] = filters["company"]
 	err = apply_station_permission(f, filters)

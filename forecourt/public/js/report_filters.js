@@ -57,6 +57,29 @@ Object.assign(forecourt.report_filters, {
 		];
 	},
 
+	// Station Group + Station only, for reports that define their own Company filter.
+	scope_stations(opts = {}) {
+		return this.scope(opts).slice(1);
+	},
+
+	company(opts = {}) {
+		return this.scope(opts)[0];
+	},
+
+	station(opts = {}) {
+		return this.scope({ station: opts })[2];
+	},
+
+	// get_query helpers for Link filters narrowed by the report's Station filter
+	tank_query() {
+		const station = frappe.query_report.get_filter_value("station");
+		return station ? { filters: { station } } : {};
+	},
+
+	nozzle_query() {
+		return this.tank_query();
+	},
+
 	// ------------------------------------------------------------------
 	// Period filters: period select + from_date + to_date
 	// ------------------------------------------------------------------
@@ -418,4 +441,39 @@ Object.assign(forecourt.report_filters, {
 			...(opts || {}),
 		};
 	},
+});
+
+// Report files use the single-filter builders both as `f()` and as `...f()`. Make a returned
+// filter spreadable so both forms work.
+[
+	"company",
+	"station",
+	"tank",
+	"cashier",
+	"shift_template",
+	"product",
+	"supplier",
+	"customer",
+	"only_exceptions",
+	"as_of",
+	"shift_link",
+	"nozzle",
+	"dispenser",
+	"provider",
+	"payment_status",
+	"mode_of_payment",
+	"entry_type",
+	"has_drift",
+].forEach((name) => {
+	const build = forecourt.report_filters[name];
+	forecourt.report_filters[name] = function (...args) {
+		const df = build.apply(this, args);
+		Object.defineProperty(df, Symbol.iterator, {
+			value: function* () {
+				yield df;
+			},
+			enumerable: false,
+		});
+		return df;
+	};
 });

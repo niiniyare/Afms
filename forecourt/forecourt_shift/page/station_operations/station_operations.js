@@ -35,6 +35,25 @@ class ForecourtOperations {
 			this.refresh();
 		});
 		this.page.set_secondary_action(__("Refresh"), () => this.refresh(), "refresh");
+		if (this.scope && this.scope.info.stations.length) {
+			this.page.set_primary_action(
+				__("New Shift"),
+				() => this.ui.newShiftDialog(this.scope.station, () => this.refresh()),
+				"add"
+			);
+			this.page.add_inner_button(__("View Shifts"), () =>
+				frappe.set_route("List", "Forecourt Shift", { station: this.scope.station })
+			);
+			this.page.add_inner_button(__("View Current Shift"), () => {
+				const name = this.data && this.data.shift && this.data.shift.name;
+				if (name) frappe.set_route("Form", "Forecourt Shift", name);
+				else
+					frappe.show_alert({
+						message: __("There is no shift to show."),
+						indicator: "orange",
+					});
+			});
+		}
 		await this.load();
 	}
 

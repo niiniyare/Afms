@@ -78,13 +78,34 @@ def _assert_latest_shift(shift) -> None:
 
 
 def _assert_period_open(shift) -> None:
-	from frappe.utils import get_datetime
+	from frappe.utils import get_datetime, getdate
 
-	posting_date = str(get_datetime(shift.shift_end).date())
-	closed = frappe.db.get_value(
-		"Fiscal Year",
-		{"year_start_date": ["<=", posting_date], "year_end_date": [">=", posting_date]},
-		"is_fiscal_year_closed",
+	posting_date = getdate(get_datetime(shift.shift_end))
+	frozen_till = frappe.db.get_value("Company", shift.company, "accounts_frozen_till_date")
+	last_pcv = frappe.db.get_value(
+		"Period Closing Voucher", {"docstatus": 1, "company": shift.company}, [{"MAX": "period_end_date"}]
 	)
-	if closed:
-		frappe.throw(_("Shift {0} falls in a closed fiscal year and cannot be cancelled.").format(shift.name))
+	periods = frappe.get_all(
+		"Accounting Period",
+		filters={
+			"company": shift.company,
+			"disabled": 0,
+			"start_date": ["<=", posting_date],
+			"end_date": [">=", posting_date],
+		},
+		pluck="name",
+	)
+	period_closed = bool(periods) and bool(
+		frappe.db.exists(
+			"Closed Document",
+			{"parent": ["in", periods], "closed": 1, "document_type": ["in", _CANCEL_ORDER]},
+		)
+	)
+	if (
+		(frozen_till and posting_date <= getdate(frozen_till))
+		or (last_pcv and posting_date <= getdate(last_pcv))
+		or period_closed
+	):
+		frappe.throw(
+			_("Shift {0} falls in a closed accounting period and cannot be cancelled.").format(shift.name)
+		)

@@ -80,12 +80,15 @@ class ForecourtSalesCash {
 			return;
 		}
 		const s = d.shift;
+		const colour = { Draft: "orange", Posted: "green", Cancelled: "red" }[s.state] || "grey";
 		const context = `<div class="text-muted small" style="margin-bottom:var(--margin-md)">
 			${ui.esc(d.station.station_name)} · ${this.links.html(s.name, d.links.form)}
-			· ${ui.esc(s.shift_date)} · ${ui.pill(s.status, s.editable ? "orange" : "green")}
+			· ${ui.esc(s.shift_date)} · ${ui.pill(s.state_label, colour)}
+			${ui.pill(s.status, "grey")}
 			${s.editable ? "" : ` · ${ui.esc(__("Read only"))}`}</div>`;
 		this.body.html(
 			context +
+				this.state_banner(s) +
 				this.summary(d) +
 				this.service_invoices(d) +
 				this.collections(d) +
@@ -101,21 +104,52 @@ class ForecourtSalesCash {
 		return this.ui.money(value, this.data.currency);
 	}
 
+	state_banner(s) {
+		const ui = this.ui;
+		if (s.state === "Posted") return "";
+		if (s.state === "Cancelled")
+			return `<div class="alert alert-danger">${ui.esc(
+				__("This shift is cancelled. Nothing here was posted.")
+			)}</div>`;
+		const missing = s.missing_count
+			? `<ul class="small mb-0">${s.missing.map((m) => `<li>${ui.esc(m)}</li>`).join("")}${
+					s.missing_count > s.missing.length
+						? `<li>${ui.esc(
+								__("{0} more", [s.missing_count - s.missing.length])
+						  )}</li>`
+						: ""
+			  }</ul>`
+			: "";
+		return `<div class="alert alert-warning" style="margin-bottom:var(--margin-md)">
+			<b>${ui.esc(__("Draft shift: figures are provisional and are not posted."))}</b>
+			${ui.esc(
+				__(
+					"They are working numbers and change until the shift is reconciled and submitted. Service invoices listed below are already posted."
+				)
+			)}
+			${
+				s.incomplete
+					? `<div class="small">${ui.esc(__("Still to enter:"))}</div>${missing}`
+					: ""
+			}</div>`;
+	}
+
 	summary(d) {
 		const ui = this.ui;
 		const sm = d.summary;
+		const title = sm.provisional ? __("Sales Summary (provisional)") : __("Sales Summary");
 		const card = (label, value) =>
 			`<div class="col-sm-6 col-lg"><div class="frappe-card" style="margin-bottom:var(--margin-md)">
 				<div class="text-muted small">${ui.esc(label)}</div><h4 class="m-0">${this.money(
 				value
 			)}</h4></div></div>`;
 		return ui.section(
-			__("Sales Summary"),
+			title,
 			`<div class="row">${card(__("Fuel"), sm.fuel)}${card(
 				__("Shop items"),
 				sm.items
 			)}${card(__("Services"), sm.services)}${card(__("Credit"), sm.credit)}${card(
-				__("Total"),
+				sm.provisional ? __("Total (provisional)") : __("Total"),
 				sm.total
 			)}</div>`,
 			this.links.html(__("Sales by Shift"), d.links.sales_by_shift)
@@ -361,7 +395,9 @@ class ForecourtSalesCash {
 			)
 			.join("");
 		return ui.section(
-			__("Cashier Reconciliation"),
+			d.shift.provisional
+				? __("Cashier Reconciliation (provisional)")
+				: __("Cashier Reconciliation"),
 			body +
 				(resolutions
 					? `<h6>${ui.esc(__("Resolutions"))}</h6><ul class="small">${resolutions}</ul>`

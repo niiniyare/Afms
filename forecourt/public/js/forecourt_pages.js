@@ -137,7 +137,10 @@ frappe.provide("forecourt.ui");
 			},
 		});
 		state.set = (shifts, current) => {
-			state.field.df.options = shifts.map((s) => `${s.name}`).join("\n");
+			state.field.df.options = shifts.map((s) => ({
+				value: s.name,
+				label: s.label || s.name,
+			}));
 			state.field.refresh();
 			state.shift = current;
 			state.field.set_value(current || "");

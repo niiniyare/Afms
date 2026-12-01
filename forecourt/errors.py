@@ -63,6 +63,9 @@ FMS_S122 = "FMS-S122"  # Draft shift cannot be abandoned, or an abandoned shift 
 FMS_S123 = "FMS-S123"  # Meter or tank row added, deleted, duplicated or replaced after the shift was created
 FMS_S124 = "FMS-S124"  # Meter or tank row incomplete, or its fixed fields (nozzle, segment, price, basis) were changed
 FMS_S125 = "FMS-S125"  # Service invoice does not meet the shift service-invoice rules
+FMS_S126 = (
+	"FMS-S126"  # Shift item sale is a fuel or stock item (dry stock and shop sales are outside the MVP)
+)
 
 # ---------------------------------------------------------------------------
 # FMS-W1xx  Meters and drift

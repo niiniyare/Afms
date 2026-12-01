@@ -93,21 +93,33 @@ class TestWholeShiftValidation(FrappeTestCase):
 		with patch("frappe.db.count", return_value=0):
 			whole_shift._assert_latest_shift(shift)  # no exception
 
-	def test_assert_period_open_raises_when_fiscal_year_closed(self):
+	def test_assert_period_open_raises_when_books_frozen_up_to_the_shift_date(self):
 		shift = _mock_shift()
-		with patch("frappe.db.get_value", return_value=1):
-			with self.assertRaises(frappe.ValidationError):
-				whole_shift._assert_period_open(shift)
+		with patch("frappe.db.get_value", side_effect=["2999-12-31", None]):
+			with patch("frappe.get_all", return_value=[]):
+				with self.assertRaises(frappe.ValidationError):
+					whole_shift._assert_period_open(shift)
 
-	def test_assert_period_open_passes_when_year_open(self):
+	def test_assert_period_open_raises_after_a_period_closing_voucher(self):
 		shift = _mock_shift()
-		with patch("frappe.db.get_value", return_value=0):
-			whole_shift._assert_period_open(shift)  # no exception
+		with patch("frappe.db.get_value", side_effect=[None, "2999-12-31"]):
+			with patch("frappe.get_all", return_value=[]):
+				with self.assertRaises(frappe.ValidationError):
+					whole_shift._assert_period_open(shift)
 
-	def test_assert_period_open_passes_when_no_fiscal_year_found(self):
+	def test_assert_period_open_raises_when_accounting_period_is_closed(self):
 		shift = _mock_shift()
 		with patch("frappe.db.get_value", return_value=None):
-			whole_shift._assert_period_open(shift)  # no exception
+			with patch("frappe.get_all", return_value=["AP-1"]):
+				with patch("frappe.db.exists", return_value="row"):
+					with self.assertRaises(frappe.ValidationError):
+						whole_shift._assert_period_open(shift)
+
+	def test_assert_period_open_passes_when_nothing_is_closed(self):
+		shift = _mock_shift()
+		with patch("frappe.db.get_value", return_value=None):
+			with patch("frappe.get_all", return_value=[]):
+				whole_shift._assert_period_open(shift)  # no exception
 
 
 # ---------------------------------------------------------------------------

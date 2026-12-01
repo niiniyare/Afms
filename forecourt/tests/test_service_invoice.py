@@ -1,6 +1,6 @@
 """Service invoices: a cash-paid Sales Invoice (Include Payment, POS) linked to an open shift.
 
-Station KE-NBO-SVCT, shift 2026-11-25 06:00-18:00. One nozzle sells 100 L PMS at 100 (10,000).
+Station KE-NBO-SVCT, shift 2026-11-20 06:00-18:00. One nozzle sells 100 L PMS at 100 (10,000).
 The cashier also sells a 1,000 service at the till. She counts 11,000 cash with no float.
 The service invoice posts its own cash to the till, so the shift must not post it again.
 """
@@ -25,7 +25,7 @@ from forecourt.tests.factories import (
 from forecourt.tests.test_golden_mvp import _make_employee
 
 CODE = "KE-NBO-SVCT"
-DAY = "2026-11-25"
+DAY = "2026-11-20"
 
 
 def _doc(doc: dict) -> frappe.Document:
@@ -112,7 +112,7 @@ class _ServiceFixture(FMSTestCase):
 				"doctype": "Stock Reconciliation",
 				"purpose": "Opening Stock",
 				"company": cls.company,
-				"posting_date": "2026-11-24",
+				"posting_date": "2026-11-19",
 				"posting_time": "00:00:00",
 				"set_posting_time": 1,
 				"expense_account": opening_account,
@@ -189,6 +189,67 @@ class TestServiceInvoice(_ServiceFixture):
 		self.assertEqual(flt(shift.total_service_amount), 1000)
 		self.assertEqual(flt(shift.cashiers[0].expected), 11000)
 
+	def _save_shift_as_cashier_user(self, invoice: str | None = None) -> frappe.Document:
+		frappe.db.set_value("Employee", self.cashier, "user_id", frappe.session.user)
+		if invoice:
+			frappe.db.set_value("Sales Invoice", invoice, {"posting_date": DAY, "posting_time": "10:00:00"})
+		shift = frappe.get_doc("Forecourt Shift", self.shift.name)
+		shift.save()
+		return shift
+
+	def test_service_invoice_is_not_pulled_into_shop_items(self) -> None:
+		made = self._sell(items=self._wash(300))
+		shift = self._save_shift_as_cashier_user(made["name"])
+		self.assertEqual(len(shift.item_sales), 0)
+		self.assertEqual(flt(shift.total_item_amount), 0)
+		self.assertEqual(flt(shift.total_service_amount), 300)
+		self.assertEqual(flt(shift.cashiers[0].expected), 10300, "fuel 10,000 plus the 300 service once")
+
+	def test_pos_sale_of_another_station_is_not_pulled_in(self) -> None:
+		made = self._sell(items=self._wash(300))
+		frappe.db.set_value(
+			"Sales Invoice", made["name"], {"fms_is_service_invoice": 0, "station": "KE-NBO-OTHER"}
+		)
+		shift = self._save_shift_as_cashier_user(made["name"])
+		self.assertEqual(len(shift.item_sales), 0)
+
+	def test_non_fuel_pos_sale_of_this_station_is_not_pulled_in(self) -> None:
+		made = self._sell(items=self._wash(300))
+		frappe.db.set_value("Sales Invoice", made["name"], "fms_is_service_invoice", 0)
+		shift = self._save_shift_as_cashier_user(made["name"])
+		self.assertEqual(len(shift.item_sales), 0)
+		self.assertEqual(flt(shift.total_item_amount), 0)
+		self.assertEqual(flt(shift.cashiers[0].item_amount), 0)
+
+	def test_fuel_sold_through_pos_is_not_duplicated_as_a_shop_item(self) -> None:
+		made = self._sell(items=self._wash(300))
+		frappe.db.set_value("Sales Invoice", made["name"], "fms_is_service_invoice", 0)
+		frappe.db.set_value("Sales Invoice Item", {"parent": made["name"]}, "item_code", self.pms.name)
+		shift = self._save_shift_as_cashier_user(made["name"])
+		self.assertEqual(len(shift.item_sales), 0)
+		self.assertEqual(flt(shift.total_fuel_amount), 10000, "fuel stays what the meters say")
+		self.assertEqual(flt(shift.cashiers[0].expected), 10000)
+
+	def test_rows_pulled_by_an_earlier_version_are_dropped_and_typed_rows_stay(self) -> None:
+		made = self._sell(items=self._wash(300))
+		frappe.db.set_value("Sales Invoice", made["name"], "fms_is_service_invoice", 0)
+		shift = frappe.get_doc("Forecourt Shift", self.shift.name)
+		shift.append(
+			"item_sales",
+			{
+				"cashier": self.cashier,
+				"item": self.service.name,
+				"qty": 1,
+				"rate": 300,
+				"amount": 300,
+				"pos_doctype": "Sales Invoice",
+				"pos_invoice": made["name"],
+			},
+		)
+		shift.append("item_sales", {"cashier": self.cashier, "item": self.service.name, "qty": 1, "rate": 50})
+		shift.save()
+		self.assertEqual([r.pos_invoice for r in shift.item_sales], [None])
+
 	def test_fuel_and_stock_items_are_refused(self) -> None:
 		with self.assertRaises(FMSValidationError) as ctx:
 			self._sell(items=[{"item_code": self.pms.name, "qty": 1, "rate": 100}])
@@ -249,3 +310,52 @@ class TestServiceInvoiceClose(_ServiceFixture):
 			"Payment Entry Reference", filters={"parent": ["in", payments or [""]]}, pluck="reference_name"
 		)
 		self.assertNotIn(made["name"], refs)
+
+
+class TestItemSalesGuard(_ServiceFixture):
+	"""FMS-S126: hand-typed Item Sales rows may be non-stock services only (dry stock is outside the MVP)."""
+
+	@classmethod
+	def setUpClass(cls) -> None:
+		super().setUpClass()
+		cls.dry_stock = _doc(
+			{
+				"doctype": "Item",
+				"item_code": "SVCT-WATER",
+				"item_name": "SVCT Bottled Water",
+				"item_group": "All Item Groups",
+				"stock_uom": "Nos",
+				"is_stock_item": 1,
+			}
+		)
+
+	def _type_row(self, item: str) -> frappe.Document:
+		shift = frappe.get_doc("Forecourt Shift", self.shift.name)
+		shift.append("item_sales", {"cashier": self.cashier, "item": item, "qty": 2, "rate": 50})
+		return shift
+
+	def test_stock_item_row_is_refused_and_nothing_is_totalled(self) -> None:
+		shift = self._type_row(self.dry_stock.name)
+		with self.assertRaises(frappe.ValidationError) as ctx:
+			shift.save()
+		self.assertIn("FMS-S126", str(ctx.exception))
+		stored = frappe.get_doc("Forecourt Shift", self.shift.name)
+		self.assertEqual(len(stored.item_sales), 0)
+		self.assertEqual(flt(stored.total_item_amount), 0)
+
+	def test_fuel_item_row_is_refused(self) -> None:
+		shift = self._type_row(self.pms.name)
+		with self.assertRaises(frappe.ValidationError) as ctx:
+			shift.save()
+		self.assertIn("FMS-S126", str(ctx.exception))
+
+	def test_non_stock_service_row_is_still_accepted_and_totalled(self) -> None:
+		shift = self._type_row(self.service.name)
+		shift.save()
+		self.assertEqual(len(shift.item_sales), 1)
+		self.assertEqual(flt(shift.total_item_amount), 100)
+
+	def test_service_invoice_still_works_beside_the_guard(self) -> None:
+		made = self._sell()
+		self.assertEqual(frappe.db.get_value("Sales Invoice", made["name"], "docstatus"), 1)
+		self.assertEqual(service_totals(self.shift.name), {self.cashier: 1000})

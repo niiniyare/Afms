@@ -16,6 +16,7 @@ from frappe.utils import flt, getdate
 
 from forecourt.reports.common import (
 	apply_date_filter,
+	apply_station_permission,
 	summary_card,
 	total_row_wtd,
 	validate_date_range,
@@ -39,7 +40,11 @@ def execute(filters: dict | None = None):
 	err = validate_date_range(filters.get("from_date"), filters.get("to_date"))
 	if err:
 		frappe.throw(err)
-	data, summary = _data(filters)
+	scope: dict = {}
+	denied = apply_station_permission(scope, filters)
+	if denied:
+		return _columns(), [], denied, None, []
+	data, summary = _data(filters, scope["station"])
 	return _columns(), data, None, None, summary
 
 
@@ -95,8 +100,7 @@ def _empty_day(d: date) -> dict:
 	}
 
 
-def _data(filters: dict) -> tuple[list[dict], list[dict]]:
-	station = filters["station"]
+def _data(filters: dict, station: list) -> tuple[list[dict], list[dict]]:
 	from_date = filters.get("from_date")
 	to_date = filters.get("to_date")
 
@@ -201,6 +205,8 @@ def _data(filters: dict) -> tuple[list[dict], list[dict]]:
 	]
 
 	if total:
+		# The label lives in the JS formatter: a text value in a Date column breaks CSV/Excel export.
+		total["posting_date"] = None
 		rows.append(total)
 
 	return rows, summary

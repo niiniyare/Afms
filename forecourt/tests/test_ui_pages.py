@@ -7,6 +7,9 @@ themselves are checked in the Desk, not here.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+from unittest.mock import patch
+
 import frappe
 from frappe.utils import flt, today
 
@@ -136,6 +139,49 @@ class TestOverview(_PageFixture):
 		)
 		if other:
 			self.assertIsNone(other["shift"])
+
+	def _late_alert(self, now_utc: datetime, shift_end: str, status: str = "Open") -> bool:
+		frappe.db.set_value("Forecourt Shift", self.shift.name, {"shift_end": shift_end, "status": status})
+		real = overview.station_local_now
+		with patch.object(overview, "station_local_now", lambda tz: real(tz, now_utc)):
+			alerts = overview.get_overview(CODE)["alerts"]
+		return any(a["key"] == "late_shifts" for a in alerts)
+
+	def test_late_shift_alert_uses_the_station_time_zone(self) -> None:
+		self.assertEqual(frappe.db.get_value("Station", CODE, "timezone"), "Africa/Nairobi")
+		now = datetime(2026, 12, 1, 20, 50, tzinfo=UTC)  # 23:50 in Nairobi, 02:20 next day in Kolkata
+		self.assertTrue(self._late_alert(now, "2026-12-01 23:30:00"))
+		self.assertFalse(self._late_alert(now, "2026-12-01 23:55:00"))
+
+	def test_late_shift_alert_at_station_midnight(self) -> None:
+		now = datetime(2026, 12, 1, 21, 0, tzinfo=UTC)  # 00:00:00 on 2 December in Nairobi
+		self.assertTrue(self._late_alert(now, "2026-12-01 23:59:59"))
+		self.assertFalse(self._late_alert(now, "2026-12-02 00:00:00"))
+		self.assertFalse(self._late_alert(now, "2026-12-02 00:00:01"))
+
+	def test_late_shift_alert_keeps_its_other_criteria(self) -> None:
+		now = datetime(2026, 12, 1, 21, 0, tzinfo=UTC)
+		self.assertTrue(self._late_alert(now, "2026-12-01 08:00:00"))
+		self.assertFalse(self._late_alert(now, "2026-12-01 08:00:00", status="Abandoned"))
+		self.assertFalse(self._late_alert(now, "2026-12-01 08:00:00", status="Closed"))
+		frappe.db.set_value("Forecourt Shift", self.shift.name, "docstatus", 1)
+		self.assertFalse(self._late_alert(now, "2026-12-01 08:00:00"))
+
+	def test_genuine_open_shift_is_still_surfaced_as_open(self) -> None:
+		frappe.db.set_value("Forecourt Shift", self.shift.name, {"shift_end": "2026-12-01 23:55:00"})
+		now = datetime(2026, 12, 1, 20, 50, tzinfo=UTC)
+		real = overview.station_local_now
+		with patch.object(overview, "station_local_now", lambda tz: real(tz, now)):
+			keys = {a["key"] for a in overview.get_overview(CODE)["alerts"]}
+		self.assertIn("open_shifts", keys)
+		self.assertNotIn("late_shifts", keys)
+
+	def test_unknown_station_time_zone_falls_back_to_system_time(self) -> None:
+		frappe.db.set_value("Station", CODE, "timezone", "Mars/Olympus")
+		frappe.db.set_value("Forecourt Shift", self.shift.name, "shift_end", "2026-12-01 08:00:00")
+		with patch("frappe.utils.now_datetime", return_value=datetime(2026, 12, 1, 12, 0)):
+			alerts = overview.get_overview(CODE)["alerts"]
+		self.assertTrue(any(a["key"] == "late_shifts" for a in alerts))
 
 	def test_fuel_loss_keeps_shortage_and_gain_separate_without_money(self) -> None:
 		frappe.db.set_value("Forecourt Shift", self.shift.name, {"docstatus": 1, "shift_date": today()})
@@ -336,6 +382,94 @@ class TestSalesCash(_PageFixture):
 		self.assertNotIn(self.pms.name, codes)
 		self.assertEqual([c["value"] for c in form["cashiers"]], [self.cashier])
 		self.assertTrue(form["can_create"])
+
+	def _blank_draft(self, day: str = "2026-11-22") -> str:
+		"""A second draft at the station; only one draft may be open, so the fixture shift is posted first."""
+		frappe.db.set_value("Forecourt Shift", self.shift.name, {"docstatus": 1, "status": "Closed"})
+		template = frappe.db.get_value("Forecourt Shift Template", {"station": CODE}, "name")
+		doc = frappe.get_doc(
+			{
+				"doctype": "Forecourt Shift",
+				"station": CODE,
+				"company": self.company,
+				"shift_template": template,
+				"shift_date": day,
+				"shift_start": f"{day} 06:00:00",
+				"shift_end": f"{day} 18:00:00",
+			}
+		)
+		doc.flags.ignore_permissions = True
+		doc.insert()
+		return doc.name
+
+	def test_a_draft_shift_is_selectable_and_marked_provisional(self) -> None:
+		data = sales_cash.get_sales_cash(CODE, self.shift.name)
+		shift = data["shift"]
+		self.assertEqual((shift["docstatus"], shift["state"], shift["posted"]), (0, "Draft", False))
+		self.assertTrue(shift["provisional"])
+		self.assertTrue(data["summary"]["provisional"])
+		entry = next(s for s in data["shifts"] if s["name"] == self.shift.name)
+		self.assertEqual(entry["state"], "Draft")
+		self.assertIn("Draft", entry["label"])
+		self.assertIn(entry["status"], entry["label"])
+
+	def test_a_submitted_shift_is_posted_and_not_provisional(self) -> None:
+		frappe.db.set_value("Forecourt Shift", self.shift.name, {"docstatus": 1, "status": "Closed"})
+		data = sales_cash.get_sales_cash(CODE, self.shift.name)
+		shift = data["shift"]
+		self.assertEqual((shift["state"], shift["posted"], shift["provisional"]), ("Posted", True, False))
+		self.assertFalse(data["summary"]["provisional"])
+		self.assertFalse(shift["incomplete"])
+		self.assertEqual(shift["missing"], [])
+		entry = next(s for s in data["shifts"] if s["name"] == self.shift.name)
+		self.assertIn("Posted", entry["label"])
+		self.assertNotIn("Draft", entry["label"])
+
+	def test_a_cancelled_shift_is_never_shown_as_posted(self) -> None:
+		frappe.db.set_value("Forecourt Shift", self.shift.name, {"docstatus": 2})
+		shift = sales_cash.get_sales_cash(CODE, self.shift.name)["shift"]
+		self.assertEqual((shift["state"], shift["posted"], shift["provisional"]), ("Cancelled", False, False))
+
+	def test_draft_and_submitted_shifts_are_both_in_the_selector(self) -> None:
+		blank = self._blank_draft()
+		states = {s["name"]: s["state"] for s in sales_cash.get_sales_cash(CODE)["shifts"]}
+		self.assertEqual((states[self.shift.name], states[blank]), ("Posted", "Draft"))
+
+	def test_an_incomplete_draft_lists_what_is_still_to_enter(self) -> None:
+		frappe.db.set_value("Shift Meter Reading", {"parent": self.shift.name}, "closing_elec_cash", 0)
+		shift = sales_cash.get_sales_cash(CODE, self.shift.name)["shift"]
+		self.assertTrue(shift["incomplete"])
+		self.assertGreater(shift["missing_count"], 0)
+		self.assertTrue(shift["missing"])
+
+	def test_an_empty_draft_loads_with_zero_figures_and_no_error(self) -> None:
+		blank = self._blank_draft()
+		data = sales_cash.get_sales_cash(CODE, blank)
+		self.assertEqual(data["shift"]["state"], "Draft")
+		self.assertTrue(data["summary"]["provisional"])
+		self.assertEqual(
+			(data["summary"]["fuel"], data["summary"]["items"], data["summary"]["services"]), (0, 0, 0)
+		)
+		self.assertEqual(data["cashiers"], [])
+		self.assertEqual(data["service_invoices"]["rows"], [])
+
+	def test_a_chosen_shift_outside_the_recent_list_is_still_selectable(self) -> None:
+		newer = self._blank_draft("2026-11-23")
+		with patch.object(sales_cash, "SHIFT_LIST_LIMIT", 1):
+			data = sales_cash.get_sales_cash(CODE, self.shift.name)
+		names = [s["name"] for s in data["shifts"]]
+		self.assertEqual(names, [newer, self.shift.name])
+		self.assertEqual(data["shift"]["name"], self.shift.name)
+
+	def test_station_scope_and_permissions_still_apply_to_drafts(self) -> None:
+		inside = _user("sc_in", ["Station Manager"], [CODE])
+		data = _as(inside, sales_cash.get_sales_cash, CODE, self.shift.name)
+		self.assertEqual(data["shift"]["state"], "Draft")
+		outside = _user("sc_out", ["Station Manager"], [OTHER])
+		with self.assertRaises(frappe.PermissionError):
+			_as(outside, sales_cash.get_sales_cash, CODE, self.shift.name)
+		with self.assertRaises(frappe.PermissionError):
+			_as(outside, sales_cash.get_sales_cash, OTHER, self.shift.name)
 
 	def test_closed_shift_cannot_take_a_service_invoice_from_the_page(self) -> None:
 		frappe.db.set_value("Forecourt Shift", self.shift.name, "status", "Closed")

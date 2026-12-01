@@ -51,6 +51,7 @@ from forecourt.errors import (
 	FMS_S115,
 	FMS_S116,
 	FMS_S122,
+	FMS_S126,
 	FMS_W103,
 	FMS_W104,
 )
@@ -728,75 +729,19 @@ class ForecourtShift(Document):
 	# ------------------------------------------------------------------ F09 helpers
 
 	def _pull_pos_items(self) -> None:
-		"""Pull submitted POS Invoices/POS Sales Invoices in the window as read-only item_sales rows."""
-		if not (self.station and self.shift_start and self.shift_end):
-			return
-		# Build cashier → employee map (Employee.user_id → Employee.name)
-		cashier_employees = {row.cashier for row in self.cashiers if row.cashier}
-		if not cashier_employees:
-			return
-		user_to_employee: dict[str, str] = {}
-		for emp in frappe.get_all(
-			"Employee",
-			filters={"name": ["in", list(cashier_employees)]},
-			fields=["name", "user_id"],
-		):
-			if emp.user_id:
-				user_to_employee[emp.user_id] = emp.name
+		"""Drop POS rows an earlier version pulled in; the MVP pulls no POS item sales.
 
-		start_dt = get_datetime(self.shift_start)
-		end_dt = get_datetime(self.shift_end)
-		start_date = start_dt.date() if hasattr(start_dt, "date") else start_dt
-		end_date = end_dt.date() if hasattr(end_dt, "date") else end_dt
-
-		# Remove previously pulled POS rows so we can re-pull cleanly
+		Fuel is metered, service invoices are summed separately (``service_totals``), and dry-stock and
+		a separate Pitstop shop are outside the current scope (owner decision, docs/decisions.md Q-12).
+		Rows typed by hand have no ``pos_invoice`` and are left alone.
+		"""
 		self.item_sales = [r for r in self.item_sales if not r.pos_invoice]
-
-		for doctype in ("POS Invoice", "Sales Invoice"):
-			filters = {
-				"docstatus": 1,
-				"posting_date": ["between", [str(start_date), str(end_date)]],
-			}
-			if doctype == "Sales Invoice":
-				filters["is_pos"] = 1
-			invoices = frappe.get_all(
-				doctype,
-				filters=filters,
-				fields=["name", "owner", "posting_date", "posting_time"],
-			)
-			for inv in invoices:
-				posting_dt = get_datetime(f"{inv.posting_date} {inv.posting_time or '00:00:00'}")
-				if not (start_dt <= posting_dt < end_dt):
-					continue
-				cashier = user_to_employee.get(inv.owner)
-				if not cashier:
-					continue
-				# Pull non-fuel items
-				items = frappe.get_all(
-					f"{doctype} Item",
-					filters={"parent": inv.name, "fms_is_fuel": 0}
-					if doctype == "POS Invoice"
-					else {"parent": inv.name},
-					fields=["item_code", "qty", "rate", "amount"],
-				)
-				for item_row in items:
-					self.append(
-						"item_sales",
-						{
-							"cashier": cashier,
-							"item": item_row.item_code,
-							"qty": flt(item_row.qty),
-							"rate": flt(item_row.rate),
-							"amount": flt(item_row.amount),
-							"pos_doctype": doctype,
-							"pos_invoice": inv.name,
-						},
-					)
 
 	# ------------------------------------------------------------------ F03 / F05 / F06 / F08 / F09 / F10 / F11 / F17
 	def validate(self) -> None:
 		self._guard_abandoned()  # FMS-S122
 		self._protect_child_rows()  # FMS-S121/S123/S124
+		self._guard_item_sales()  # FMS-S126
 		self._compute_item_sale_amounts()
 		self._pull_own_use_for_nozzles()  # F06
 		self._compute_meter_rows()
@@ -1892,6 +1837,34 @@ class ForecourtShift(Document):
 			frappe.throw(
 				_("[{0}] A shift can only be abandoned with Abandon Draft.").format(FMS_S122),
 				title=_("Shift Abandoned"),
+			)
+
+	def _guard_item_sales(self) -> None:
+		"""FMS-S126: hand-typed item rows may not be fuel or stock items (dry stock is outside the MVP).
+
+		Runs on drafts only, so closed shifts and rows already saved are never touched. Rows pulled from a
+		POS invoice (``pos_invoice``) are dropped by ``_pull_pos_items`` and are not checked here.
+		"""
+		if self.docstatus != 0:
+			return
+		items = {r.item for r in self.item_sales if r.item and not r.pos_invoice}
+		if not items:
+			return
+		flags = {
+			i.name: i
+			for i in frappe.get_all(
+				"Item", filters={"name": ["in", list(items)]}, fields=["name", "is_stock_item", "fms_is_fuel"]
+			)
+		}
+		blocked = sorted(n for n, i in flags.items() if i.is_stock_item or i.fms_is_fuel)
+		if blocked:
+			frappe.throw(
+				_(
+					"[{0}] Item Sales cannot hold fuel or stock items: {1}. Fuel is metered, and dry stock and "
+					"a separate shop are outside the current scope. Remove the row, or record services with "
+					"New Service Invoice on the Sales & Cash page."
+				).format(FMS_S126, ", ".join(blocked)),
+				title=_("Item Not Allowed"),
 			)
 
 	def _protect_child_rows(self) -> None:

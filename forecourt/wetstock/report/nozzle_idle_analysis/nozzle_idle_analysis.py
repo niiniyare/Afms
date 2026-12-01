@@ -95,7 +95,7 @@ def _data(filters: dict) -> tuple[list[dict], list[dict]]:
 	if err:
 		return [], []
 
-	nozzle_f: dict = {"disabled": 0}
+	nozzle_f: dict = {"status": "Active"}
 	if filters.get("station"):
 		nozzle_f["station"] = filters["station"]
 	if "station" in perm_f:

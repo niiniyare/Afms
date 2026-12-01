@@ -98,10 +98,6 @@ def _data(filters: dict) -> tuple[list[dict], list[dict]]:
 
 	# --- Spot dips (Tank Dip) ---
 	td_f: dict = {"docstatus": 1}
-	if filters.get("company"):
-		td_f["company"] = filters["company"]
-	if filters.get("station"):
-		td_f["station"] = filters["station"]
 	if filters.get("tank"):
 		td_f["tank"] = filters["tank"]
 	apply_date_filter(td_f, filters, date_field="dipped_at")
@@ -112,17 +108,15 @@ def _data(filters: dict) -> tuple[list[dict], list[dict]]:
 	spot_dips = frappe.get_all(
 		"Tank Dip",
 		filters=td_f,
-		fields=["name", "station", "tank", "item", "dipped_at", "water_mm", "water_l"],
+		fields=["name", "station", "tank", "dipped_at", "water_mm", "water_l"],
 		order_by="tank asc, dipped_at asc",
 	)
 
 	# --- Shift Tank Dips ---
 	# Join via Forecourt Shift for station/date range
 	shift_f: dict = {"docstatus": 1}
-	if filters.get("company"):
-		shift_f["company"] = filters["company"]
-	if filters.get("station"):
-		shift_f["station"] = filters["station"]
+	if "station" in td_f:
+		shift_f["station"] = td_f["station"]
 	apply_date_filter(shift_f, filters, date_field="shift_date")
 
 	shifts = frappe.get_all(
@@ -147,6 +141,18 @@ def _data(filters: dict) -> tuple[list[dict], list[dict]]:
 		shift_tank_dips = []
 		shift_map = {}
 
+	spot_tanks = list({sd.tank for sd in spot_dips if sd.tank})
+	tank_items = (
+		{
+			t.name: t.item
+			for t in frappe.get_all(
+				"Fuel Tank", filters={"name": ["in", spot_tanks]}, fields=["name", "item"]
+			)
+		}
+		if spot_tanks
+		else {}
+	)
+
 	# Collect all rows
 	raw: list[dict] = []
 	for sd in spot_dips:
@@ -154,7 +160,7 @@ def _data(filters: dict) -> tuple[list[dict], list[dict]]:
 			{
 				"tank": sd.tank,
 				"station": sd.station,
-				"item": sd.item,
+				"item": tank_items.get(sd.tank),
 				"dipped_at": sd.dipped_at,
 				"water_mm": flt(sd.water_mm, 1),
 				"water_l": flt(sd.water_l, 2),

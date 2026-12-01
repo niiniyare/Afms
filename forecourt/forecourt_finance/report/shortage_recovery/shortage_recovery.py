@@ -13,6 +13,7 @@ from frappe import _
 from frappe.utils import flt, today
 
 from forecourt.reports.common import (
+	apply_station_permission,
 	summary_card,
 	total_row_add,
 )
@@ -23,7 +24,15 @@ _WRITEOFF_ACTIONS = {"Write-off", "Written Off"}
 
 def execute(filters: dict | None = None):
 	filters = filters or {}
-	data, summary = _data(filters)
+	f: dict = {
+		"is_cancelled": 0,
+		"superseded_by": ["is", "not set"],
+		"difference": ["<", 0],
+	}
+	denied = apply_station_permission(f, filters)
+	if denied:
+		return _columns(), [], denied, None, []
+	data, summary = _data(filters, f)
 	return _columns(), data, None, None, summary
 
 
@@ -76,16 +85,9 @@ def _columns() -> list[dict]:
 	]
 
 
-def _data(filters: dict) -> tuple[list[dict], list[dict]]:
-	f: dict = {
-		"is_cancelled": 0,
-		"superseded_by": ["is", "not set"],
-		"difference": ["<", 0],
-	}
+def _data(filters: dict, f: dict) -> tuple[list[dict], list[dict]]:
 	if filters.get("company"):
 		f["company"] = filters["company"]
-	if filters.get("station"):
-		f["station"] = filters["station"]
 	if filters.get("cashier"):
 		f["cashier"] = filters["cashier"]
 	as_at = filters.get("as_at") or today()

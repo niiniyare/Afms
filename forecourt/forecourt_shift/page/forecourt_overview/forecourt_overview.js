@@ -64,9 +64,18 @@ class ForecourtOverview {
 	}
 
 	custom_ready() {
-		return (
-			this.period === "Custom" && this.from_field.get_value() && this.to_field.get_value()
-		);
+		if (this.period !== "Custom") return false;
+		const from = this.from_field.get_value();
+		const to = this.to_field.get_value();
+		if (!from || !to) return false;
+		if (from > to) {
+			frappe.show_alert({
+				message: __("The start date is after the end date."),
+				indicator: "orange",
+			});
+			return false;
+		}
+		return true;
 	}
 
 	async refresh() {
@@ -86,12 +95,18 @@ class ForecourtOverview {
 			return;
 		}
 		const ui = this.ui;
-		const data = await frappe.xcall("forecourt.api.overview.get_overview", {
-			station: this.scope.station,
-			period: this.period,
-			from_date: this.period === "Custom" ? this.from_field.get_value() : null,
-			to_date: this.period === "Custom" ? this.to_field.get_value() : null,
-		});
+		let data;
+		try {
+			data = await frappe.xcall("forecourt.api.overview.get_overview", {
+				station: this.scope.station,
+				period: this.period,
+				from_date: this.period === "Custom" ? this.from_field.get_value() : null,
+				to_date: this.period === "Custom" ? this.to_field.get_value() : null,
+			});
+		} catch (e) {
+			// Frappe has already shown the server message; keep the last good figures on screen.
+			return;
+		}
 		this.links = new ui.Links();
 		const parts = [this.alerts(data.alerts), this.shifts(data.shifts)];
 		data.companies.forEach((c) => parts.push(this.company(c, data)));

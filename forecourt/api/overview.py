@@ -7,6 +7,8 @@ the page shows as a link carries the route and filters of the list or report tha
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import datetime
+from zoneinfo import ZoneInfoNotFoundError
 
 import frappe
 from frappe import _
@@ -22,6 +24,7 @@ from frappe.utils import (
 )
 
 from forecourt.api.scope import resolve_stations
+from forecourt.calc.station_time import station_local_now
 
 PERIODS = ("Today", "This week", "This month", "Custom")
 OPEN_STATUSES = ("Open", "Counting", "Reconciled", "Pending Approval", "Closing")
@@ -384,17 +387,42 @@ def _fuel_loss(stations: list[str]) -> dict:
 	}
 
 
+def _station_clock(names: list[str]):
+	"""Return ``f(station)``: the current wall-clock time in that station's time zone.
+
+	``shift_end`` is a naive datetime in station time, so it must be compared with station time.
+	A station with a missing or unknown time zone falls back to the system time zone.
+	"""
+	zones = dict(
+		frappe.get_all("Station", filters={"name": ["in", names]}, fields=["name", "timezone"], as_list=True)
+	)
+	fallback = frappe.utils.now_datetime()
+	cache: dict[str, datetime] = {}
+
+	def now_for(station: str) -> datetime:
+		if station not in cache:
+			try:
+				cache[station] = station_local_now(zones.get(station) or "")
+			except (ZoneInfoNotFoundError, ValueError):
+				cache[station] = fallback
+		return cache[station]
+
+	return now_for
+
+
 def _alerts(stations: list[dict], companies: list[dict]) -> list[dict]:
 	names = [s.name for s in stations]
 	alerts: list[dict] = []
-	now = frappe.utils.now_datetime()
 
 	drafts = frappe.get_all(
 		"Forecourt Shift",
 		filters={"station": ["in", names], "docstatus": 0, "status": ["in", OPEN_STATUSES]},
 		fields=["name", "station", "shift_end", "status"],
 	)
-	late = [d for d in drafts if d.shift_end and frappe.utils.get_datetime(d.shift_end) < now]
+	station_now = _station_clock(names)
+	late = [
+		d for d in drafts if d.shift_end and frappe.utils.get_datetime(d.shift_end) < station_now(d.station)
+	]
 	if late:
 		alerts.append(
 			{
