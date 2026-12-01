@@ -1070,6 +1070,26 @@ Each scenario of fms.md 9.1 is simulated end to end. The system must **detect or
 | TC-UIX-006 | Readiness panel (if UX-10 accepted) matches gates | TC-GTE-006 | P1 | D | ux 12 |
 | TC-UIX-007 | Status indicators use text as well as colour | Checked on every list and form | P2 | M | ux 16 |
 
+### 35.1 UI acceptance record: Overview, Operations, Sales & Cash (2026-12-01)
+
+**Environment:** site `test_fms` (system time zone Asia/Kolkata, stations Africa/Nairobi), `bench --site test_fms serve --port 8011`, Firefox through Playwright. **User:** Administrator. **Code state:** uncommitted working tree on `main`. **Owner sign-off:** pending for every row. "Pass" means the automated check passed, not that the owner has accepted the page.
+
+| ID | Check | Expected | Actual | Status | Evidence |
+|---|---|---|---|---|---|
+| UI-T01 | Run the Playwright suite against `test_fms` | Suite runs with no failure | 5 tests: 4 ok, 1 skipped (write test) | Pass | `python -m unittest discover -s apps/forecourt/ui_tests -v` with `FMS_UI_PASSWORD` set |
+| UI-T02 | Each page renders its sections with no console errors | Sections present, no console error | As expected | Pass | `test_pages_render_their_sections_without_console_errors` |
+| UI-T03 | No page-level horizontal scroll; wide tables scroll inside their card (desktop, tablet landscape, tablet portrait) | No page scroll at any width | As expected | Pass | `test_no_page_level_horizontal_scroll_and_wide_tables_scroll_inside` |
+| UI-T04 | Sidebar links move between Overview, Operations and Sales & Cash | Each link opens its page | As expected | Pass | `test_sidebar_links_navigate_between_the_three_pages` |
+| UI-T05 | Creation buttons open the native forms | Native New form opens | As expected | Pass | `test_operations_creation_buttons_open_the_native_forms` |
+| UI-T06 | Service invoice dialog creates an invoice and the page updates | Invoice created, page totals change | Not run: needs `FMS_UI_WRITE=1` and writes data | Not run | `test_service_invoice_dialog_creates_an_invoice_and_updates_the_page` (skipped) |
+| UI-T07 | Where UI tests are recorded | Owner decision | This section and `apps/forecourt/ui_tests/` used for now | Open (owner) | |
+| UI-A01 | Sales & Cash lists draft shifts with a status label and marks totals provisional | Draft shifts selectable, provisional shown | As expected | Pass | `forecourt.tests.test_ui_pages` (Sales & Cash cases) |
+| UI-A02 | POS item sales are left out of shift totals; hand-entered rows are kept | POS-linked rows dropped on pull, manual rows intact | As expected | Pass | `forecourt.tests.test_service_invoice`, `forecourt.tests.test_ui_pages` |
+| UI-A03 | Overview shows a message, not a blank page, when a request fails | Page renders; error text on failure | As expected | Pass | `forecourt.tests.test_ui_pages` (`TestOverview`) |
+| UI-A04 | "Shifts ended but not posted" alert uses the station time zone | Alert fires only after `shift_end` in the station zone, midnight boundary correct | As expected | Pass | `forecourt.tests.test_station_time` (13), `TestOverview` late-alert tests |
+| UI-A05 | A genuinely open shift still raises the red alert | Alert shown for BRAVO draft `SH-KE-NBO-BRAVO-2026-05415` (ended 2026-10-16) | As expected | Pass | `test_genuine_open_shift_is_still_surfaced_as_open` |
+| UI-O01 | Owner reviews all three pages on a tablet and a desktop browser | Looks and works as designed | Not done | Open (owner) | |
+
 ---
 
 ## 36. Non-fuel and Mode B (proposed)

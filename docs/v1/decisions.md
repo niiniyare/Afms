@@ -155,6 +155,16 @@ Decided: One *Forecourt* workspace replaces the seven built. The seven existing 
 
 ---
 
+## Q-12 · Shop and dry-stock sales outside MVP shift totals
+
+**Status: DECIDED — 2026-12-01**
+
+**What the shift includes from item_sales:** The Forecourt Shift does not pull POS item sales. `_pull_pos_items` only removes rows a previous version may have pulled in (rows where `pos_invoice` is set). Rows typed by hand remain. A draft shift refuses any `item_sales` row whose item is a stock item or a fuel item (error FMS-S126); non-stock, non-fuel service rows remain allowed. No setting is added to change this. No existing rows are deleted by the guard.
+
+**What is out of scope for this sprint:** Dry stock (counted items), shop POS sales and Mode B transactions are outside the current MVP. They will be handled by tasks in the non-fuel track after the owner accepts the non-fuel decisions (D37–D62).
+
+---
+
 ## Decisions log
 
 | ID | Topic | Status | Decided |
@@ -170,4 +180,5 @@ Decided: One *Forecourt* workspace replaces the seven built. The seven existing 
 | D52 | Station Stock Location | DECIDED | 2026-11-06 |
 | UX-01 | Single Forecourt workspace | DECIDED | 2026-11-06 |
 | Q-11 | Shift close roles + write-off authority | DECIDED | 2026-11-06 |
+| Q-12 | Shop and dry-stock sales outside MVP shift totals | DECIDED | 2026-12-01 |
 | UX-23 | Status colour scheme | **OPEN** (defer; add review task) | — |

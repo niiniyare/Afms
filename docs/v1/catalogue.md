@@ -880,7 +880,7 @@ A simple record of something that happened at the station. It posts nothing: no 
 | editable_grid (children) | 1 |
 | Status | `status` is set by the controller: Open → Counting → Reconciled → (Pending Approval) → Closing → Closed (submit). Corrected is set by Shift Correction. |
 | Workflow | *Forecourt Shift Approval* on `approval_state` only: Not Required / Pending Approval → Approved or Rejected (design guide 6.2, D19) |
-| Permissions | Station Manager: R W C S P · Area Manager: R W S P (approval transition) · Accountant: R P Rp E · Director, Investor: R Rp · Forecourt Administrator: R W C D S · System Manager: X (whole-shift cancellation only, design guide 6.8) |
+| Permissions | Station Manager: R W C S P Rp (Rp lets the manager run Monthly Station Report, which limits its rows to the manager's permitted stations) · Area Manager: R W S P (approval transition) · Accountant: R P Rp E · Director, Investor: R Rp · Forecourt Administrator: R W C D S · System Manager: X (whole-shift cancellation only, design guide 6.8) |
 
 **Header fields**
 
@@ -1046,7 +1046,7 @@ All are `istable` 1, `editable_grid` 1, module Forecourt Shift.
 | Fieldname | Type | Options | Flags | Notes |
 |---|---|---|---|---|
 | cashier | Link | Employee | R | |
-| item | Link | Item | R | Non-fuel |
+| item | Link | Item | R | Non-fuel and non-stock only on a draft shift (FMS-S126; decision Q-12). Fuel is metered; dry stock and a separate shop are outside the MVP |
 | qty, rate, amount | Float / Currency / Currency | | R | Rate from station price list |
 | warehouse | Link | Warehouse | | Default station shop warehouse |
 | pos_doctype | Select | POS Invoice / Sales Invoice | RO | ERPNext v16 POS creates either (design guide D25) |

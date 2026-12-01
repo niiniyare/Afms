@@ -1372,6 +1372,7 @@ Every validation raises a coded message with a plain-language cause and fix. The
 | FMS-S111 | 3 payment feed entries in the shift window are not assigned to a cashier | Till not mapped to a cashier | Assign each entry to a cashier |
 | FMS-S115 | Test volume on D01-N2 (60 L) is above the nozzle's limit (20 L) | Test litres typed wrong, or tests used to hide sales | Correct the test volume, or ask the administrator to review the nozzle limit |
 | FMS-S125 | Service invoice on shift SH-… is not allowed (shift is closed, cashier is not on the shift, no service line, or a stock item was used) | Invoice made outside the shift rules | Open the shift, add the cashier, and use non-stock service items (Sales & Cash page, *New Service Invoice*) |
+| FMS-S126 | Item sale on shift SH-… uses a fuel or stock item (dry stock and a separate shop are outside the current scope) | Dry-stock or fuel item typed into *Item Sales* | Remove the row. Fuel is metered; record services with *New Service Invoice* on the Sales & Cash page |
 | FMS-W102 | Meter value exceeds the nozzle's maximum | Wrong meter_max on the nozzle or typing error | Check the nozzle master |
 | FMS-T201 | No calibration chart valid on this date for tank T2 | Chart missing or dated later (chart mode only) | Add or re-date the chart, or switch the tank to *Litres entered directly* |
 | FMS-T202 | Dip exceeds the chart's maximum depth | Wrong tank or typing error | Re-check the dip |
