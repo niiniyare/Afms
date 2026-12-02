@@ -16,6 +16,7 @@ from frappe.utils import cint, flt, get_datetime
 from forecourt.api.overview import _route
 from forecourt.api.scope import resolve_stations
 from forecourt.calc import reconciliation as calc_reconciliation
+from forecourt.errors import fms_error_wrapper
 from forecourt.forecourt_shift.openings import nozzle_openings
 
 EDITABLE_STATUSES = ("Open", "Counting")
@@ -84,6 +85,7 @@ def get_operations(station: str | None = None, shift: str | None = None) -> dict
 	out["own_use"] = _own_use(doc)
 	out["expenses"] = _expenses(doc)
 	out["incidents"] = _incidents(st.name, doc.name)
+	out["cashiers"] = _shift_cashiers(doc)
 	return out
 
 
@@ -113,13 +115,15 @@ def get_opening_source(shift: str) -> dict:
 @frappe.whitelist()
 def save_meter_reading(shift: str, row: str, values: str | dict) -> dict:
 	"""Enter closing readings on one meter row through the shift's own save."""
-	return _save_row(shift, "meter_readings", row, METER_ENTRY_FIELDS, values, _meters)
+	with fms_error_wrapper("save_meter_reading"):
+		return _save_row(shift, "meter_readings", row, METER_ENTRY_FIELDS, values, _meters)
 
 
 @frappe.whitelist()
 def save_shift_dip(shift: str, row: str, values: str | dict) -> dict:
 	"""Enter the closing dip of one tank through the shift's own save."""
-	return _save_row(shift, "tank_dips", row, DIP_ENTRY_FIELDS, values, lambda d: _dips(d, d.station))
+	with fms_error_wrapper("save_shift_dip"):
+		return _save_row(shift, "tank_dips", row, DIP_ENTRY_FIELDS, values, lambda d: _dips(d, d.station))
 
 
 def _save_row(shift: str, table: str, row: str, allowed: tuple[str, ...], values, section) -> dict:
@@ -286,6 +290,8 @@ def _dips(doc, station: str) -> dict:
 				"water_l": flt(d.water_l, 3),
 				"temperature_c": d.temperature_c,
 				"reason": d.reason,
+				"opening_l": flt(d.opening_l, 3),
+				"expected_l": flt(d.expected_l, 3),
 			}
 		)
 	return {"rows": rows, "spot": _spot_dips(doc, station)}
@@ -317,6 +323,7 @@ def _spot_dips(doc, station: str) -> list[dict]:
 
 def _reconciliation(doc, station: str) -> dict:
 	"""Read-only view of the shift's tank reconciliation; it never adjusts stock or accounts."""
+	tank_names = _names("Fuel Tank", {d.tank for d in doc.tank_dips}, "tank_label")
 	rows = []
 	for d in doc.tank_dips:
 		has_dip = bool(flt(d.dip_l))
@@ -324,6 +331,7 @@ def _reconciliation(doc, station: str) -> dict:
 		rows.append(
 			{
 				"tank": d.tank,
+				"tank_name": tank_names.get(d.tank) or d.tank,
 				"item": d.item,
 				"opening_l": flt(d.opening_l, 3),
 				"received_l": flt(d.receipts_l, 3),
@@ -387,7 +395,19 @@ def _deliveries(doc) -> list[dict]:
 		dips = frappe.get_all(
 			"GRN Delivery Dip",
 			filters={"parent": g.name},
-			fields=["tank", "item", "received_l", "invoiced_l", "variance_l", "reason"],
+			fields=[
+				"tank",
+				"item",
+				"dip_before_mm",
+				"volume_before_l",
+				"dip_after_mm",
+				"volume_after_l",
+				"sales_during_drop_l",
+				"received_l",
+				"invoiced_l",
+				"variance_l",
+				"reason",
+			],
 		)
 		out.append(
 			{
@@ -450,6 +470,13 @@ def _expenses(doc) -> dict:
 			["query-report", "Station Expense Register"], {"station": doc.station, "company": doc.company}
 		),
 	}
+
+
+def _shift_cashiers(doc) -> list[dict]:
+	employees = _names("Employee", {c.cashier for c in doc.cashiers}, "employee_name")
+	return [
+		{"cashier": c.cashier, "cashier_name": employees.get(c.cashier) or c.cashier} for c in doc.cashiers
+	]
 
 
 def _incidents(station: str, shift: str | None) -> list[dict]:

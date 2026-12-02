@@ -33,4 +33,3 @@ def tanks_below_reorder(**kwargs) -> dict:
 	rows = forecast_data({})
 	count = sum(1 for r in rows if 0 < flt(r.get("days_to_runout", 99)) <= 2)
 	return {"value": count, "fieldtype": "Int"}
-

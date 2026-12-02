@@ -80,7 +80,7 @@ def _data(filters: dict) -> tuple[list[dict], list[dict]]:
 		return [], []
 	station_filter = f_perm.get("station")
 
-	shift_f: dict = {"docstatus": 1, "is_cancelled": 0}
+	shift_f: dict = {"docstatus": 1}
 	if filters.get("company"):
 		shift_f["company"] = filters["company"]
 	if station_filter:

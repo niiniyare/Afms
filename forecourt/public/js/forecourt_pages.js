@@ -232,6 +232,21 @@ frappe.provide("forecourt.ui");
 		dialog.show();
 	}
 
+	// Tab nav HTML. Returns HTML string; call bindTabs($root) after inserting.
+	// tabList: [{id, label}], activeId: string (defaults to first)
+	function tabNav(tabList, activeId) {
+		const id = activeId || (tabList[0] && tabList[0].id);
+		const items = tabList
+			.map(
+				(t) =>
+					`<li class="nav-item"><a href="#" class="nav-link fc-tab-link ${
+						t.id === id ? "active" : ""
+					}" data-fc-tab="${esc(t.id)}">${esc(t.label)}</a></li>`
+			)
+			.join("");
+		return `<ul class="nav nav-tabs fc-tabs" style="margin-bottom:var(--margin-md)">${items}</ul>`;
+	}
+
 	Object.assign(forecourt.ui, {
 		esc,
 		Links,
@@ -244,5 +259,6 @@ frappe.provide("forecourt.ui");
 		scope,
 		shiftField,
 		newShiftDialog,
+		tabNav,
 	});
 })();

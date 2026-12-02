@@ -106,4 +106,3 @@ def match_feeds_to_shift(shift_doc: "frappe.Document") -> int:
 		created += 1
 
 	return created
-

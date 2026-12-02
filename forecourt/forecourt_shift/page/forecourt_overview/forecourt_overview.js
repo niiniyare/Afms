@@ -16,6 +16,7 @@ class ForecourtOverview {
 		this.page = page;
 		this.ui = forecourt.ui;
 		this.period = "Today";
+		this._activeTab = "shifts";
 		this.body = $(
 			'<div class="forecourt-overview" style="padding: 0 var(--padding-md)"></div>'
 		).appendTo(page.main);
@@ -104,20 +105,47 @@ class ForecourtOverview {
 				to_date: this.period === "Custom" ? this.to_field.get_value() : null,
 			});
 		} catch (e) {
-			// Frappe has already shown the server message; keep the last good figures on screen.
 			return;
 		}
 		this.links = new ui.Links();
-		const parts = [this.alerts(data.alerts), this.shifts(data.shifts)];
-		data.companies.forEach((c) => parts.push(this.company(c, data)));
-		parts.push(this.fuel_loss(data.fuel_loss));
-		this.body.html(parts.join(""));
+
+		const salesParts = [];
+		data.companies.forEach((c) => salesParts.push(this.company(c, data)));
+
+		const alertsParts = [this.alerts(data.alerts), this.fuel_loss(data.fuel_loss)];
+
+		const tabs = [
+			{ id: "shifts", label: __("Shifts") },
+			{ id: "sales", label: __("Sales") },
+			{ id: "alerts", label: __("Alerts & Fuel") },
+		];
+		const nav = ui.tabNav(tabs, this._activeTab);
+		const panels = `
+			<div data-fc-panel="shifts">${this.shifts(data.shifts)}</div>
+			<div data-fc-panel="sales">${salesParts.join("")}</div>
+			<div data-fc-panel="alerts">${alertsParts.join("")}</div>`;
+
+		this.body.html(nav + `<div class="fc-tab-panels">${panels}</div>`);
+		this._applyActiveTab();
 		this.links.bind(this.body);
 		this.body.find("[data-new-shift]").on("click", (e) => {
 			ui.newShiftDialog($(e.currentTarget).data("new-shift"), (name) =>
 				frappe.set_route("Form", "Forecourt Shift", name)
 			);
 		});
+		this.body.off("click.ov-tabs").on("click.ov-tabs", "a.fc-tab-link", (e) => {
+			e.preventDefault();
+			this._activeTab = $(e.currentTarget).data("fc-tab");
+			this._applyActiveTab();
+		});
+	}
+
+	_applyActiveTab() {
+		const id = this._activeTab || "shifts";
+		this.body.find("a.fc-tab-link").removeClass("active");
+		this.body.find(`[data-fc-tab="${id}"]`).addClass("active");
+		this.body.find("[data-fc-panel]").hide();
+		this.body.find(`[data-fc-panel="${id}"]`).show();
 	}
 
 	alerts(alerts) {
@@ -179,8 +207,10 @@ class ForecourtOverview {
 					<span class="text-muted small">${ui.esc(sh.shift_date)} · ${ui.esc(sh.template || "")}</span></div>
 				<div class="progress" style="margin:var(--margin-sm) 0"><div class="progress-bar" style="width:${
 					sh.progress.percent
-				}%">${sh.progress.percent}%</div></div>
-				<div class="small text-muted">${ui.esc(
+				}%" role="progressbar" aria-valuenow="${
+				sh.progress.percent
+			}" aria-valuemin="0" aria-valuemax="100"></div></div>
+				<div class="small" style="color:var(--text-color)">${ui.esc(
 					__("{0} of {1} steps done", [sh.progress.done, sh.progress.total])
 				)}</div>
 				${missing}${errors}

@@ -117,7 +117,6 @@ def _data(filters: dict) -> tuple[list[dict], list[dict]]:
 
 	shift_f: dict = {
 		"docstatus": 1,
-		"is_cancelled": 0,
 	}
 	if filters.get("company"):
 		shift_f["company"] = filters["company"]

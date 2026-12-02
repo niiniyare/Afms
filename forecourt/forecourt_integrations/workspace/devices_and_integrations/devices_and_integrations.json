@@ -1,0 +1,117 @@
+{
+  "app": "forecourt",
+  "charts": [],
+  "content": "[{\"id\":\"nc1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"FMS - Failed Integration Messages\",\"col\":4}},{\"id\":\"nc2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"FMS - Unmatched Payments\",\"col\":4}},{\"id\":\"sc1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Failed Messages\",\"col\":4}},{\"id\":\"sc2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Payment Providers\",\"col\":4}},{\"id\":\"sc3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"FMS Health\",\"col\":4}},{\"id\":\"cd1\",\"type\":\"card\",\"data\":{\"card_name\":\"Integrations\",\"col\":12}}]",
+  "doctype": "Workspace",
+  "icon": "plug",
+  "is_hidden": 0,
+  "label": "Devices and Integrations",
+  "links": [
+    {
+      "type": "Card Break",
+      "label": "Integrations",
+      "hidden": 0,
+      "is_query_report": 0,
+      "link_count": 4,
+      "onboard": 0
+    },
+    {
+      "type": "Link",
+      "label": "Integration Inbox",
+      "link_to": "Integration Inbox",
+      "link_type": "DocType",
+      "hidden": 0,
+      "is_query_report": 0,
+      "onboard": 0,
+      "link_count": 0
+    },
+    {
+      "type": "Link",
+      "label": "Payment Provider",
+      "link_to": "Payment Provider",
+      "link_type": "DocType",
+      "hidden": 0,
+      "is_query_report": 0,
+      "onboard": 0,
+      "link_count": 0
+    },
+    {
+      "type": "Link",
+      "label": "Payment Feed Entry",
+      "link_to": "Payment Feed Entry",
+      "link_type": "DocType",
+      "hidden": 0,
+      "is_query_report": 0,
+      "onboard": 0,
+      "link_count": 0
+    },
+    {
+      "type": "Link",
+      "label": "Payment Import Batch",
+      "link_to": "Payment Import Batch",
+      "link_type": "DocType",
+      "hidden": 0,
+      "is_query_report": 0,
+      "onboard": 0,
+      "link_count": 0
+    },
+    {
+      "type": "Card Break",
+      "label": "Reports",
+      "hidden": 0,
+      "is_query_report": 0,
+      "link_count": 1,
+      "onboard": 0
+    },
+    {
+      "type": "Link",
+      "label": "FMS Health",
+      "link_to": "FMS Health",
+      "link_type": "Report",
+      "hidden": 0,
+      "is_query_report": 1,
+      "onboard": 0,
+      "link_count": 0
+    }
+  ],
+  "module": "Forecourt Integrations",
+  "name": "Devices and Integrations",
+  "number_cards": [
+    {"number_card_name": "FMS - Failed Integration Messages", "label": "Failed Integration Messages"},
+    {"number_card_name": "FMS - Unmatched Payments", "label": "Unmatched Payments"}
+  ],
+  "parent_page": "Forecourt",
+  "public": 1,
+  "quick_lists": [],
+  "roles": [
+    {"role": "Forecourt Administrator"},
+    {"role": "Station Accountant"},
+    {"role": "Station Manager"}
+  ],
+  "sequence_id": 9.0,
+  "shortcuts": [
+    {
+      "type": "DocType",
+      "label": "Failed Messages",
+      "link_to": "Integration Inbox",
+      "doc_view": "List",
+      "color": "Red",
+      "stats_filter": "{\"status\": \"Failed\"}",
+      "format": "{} failed"
+    },
+    {
+      "type": "DocType",
+      "label": "Payment Providers",
+      "link_to": "Payment Provider",
+      "doc_view": "List",
+      "color": "Grey"
+    },
+    {
+      "type": "Report",
+      "label": "FMS Health",
+      "link_to": "FMS Health",
+      "is_query_report": 1,
+      "color": "Grey"
+    }
+  ]
+}

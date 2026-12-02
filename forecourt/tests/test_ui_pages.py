@@ -331,6 +331,11 @@ class TestOperations(_PageFixture):
 		incidents = operations.get_operations(CODE, self.shift.name)["incidents"]
 		self.assertEqual([i.category for i in incidents], ["Safety"])
 
+	def test_operations_includes_cashier_list_for_expense_dialog(self) -> None:
+		data = operations.get_operations(CODE, self.shift.name)
+		self.assertIn("cashiers", data)
+		self.assertTrue(any(c["cashier"] == self.cashier for c in data["cashiers"]))
+
 	def test_stations_with_several_in_scope_must_pick_one(self) -> None:
 		user = _user("pick", ["Station Manager"], [CODE, OTHER])
 		self.assertTrue(_as(user, operations.get_operations)["needs_station"])
@@ -362,6 +367,7 @@ class TestSalesCash(_PageFixture):
 		for key in (
 			"expected",
 			"cash_counted",
+			"count_submitted",
 			"float_amount",
 			"mobile",
 			"card",
@@ -374,6 +380,30 @@ class TestSalesCash(_PageFixture):
 			"resolutions",
 		):
 			self.assertIn(key, cashier)
+
+	def test_count_submitted_flag_distinguishes_absent_from_zero(self) -> None:
+		"""E2: count_submitted=False before any entry; True after save (even with amount=0).
+
+		Uses _blank_draft (a fresh shift with no cash_counts) so the fixture's
+		pre-loaded count row on self.shift does not interfere.
+		"""
+		blank = self._blank_draft()
+		# A new shift with no cashiers has no cashier rows yet; add the cashier via a collection.
+		# Simpler: add a cashier row directly then check count_submitted.
+		doc = frappe.get_doc("Forecourt Shift", blank)
+		doc.append("cashiers", {"cashier": self.cashier, "float_amount": 0})
+		doc.flags.ignore_permissions = True
+		doc.save()
+		cashier_before = next(
+			c for c in sales_cash.get_sales_cash(CODE, blank)["cashiers"] if c["cashier"] == self.cashier
+		)
+		self.assertFalse(cashier_before["count_submitted"])
+		sales_cash.save_cash_count(blank, self.cashier, 0)
+		cashier_after = next(
+			c for c in sales_cash.get_sales_cash(CODE, blank)["cashiers"] if c["cashier"] == self.cashier
+		)
+		self.assertTrue(cashier_after["count_submitted"])
+		self.assertEqual(cashier_after["cash_counted"], 0.0)
 
 	def test_service_form_offers_service_items_only(self) -> None:
 		form = sales_cash.get_service_form(self.shift.name)
@@ -474,6 +504,119 @@ class TestSalesCash(_PageFixture):
 	def test_closed_shift_cannot_take_a_service_invoice_from_the_page(self) -> None:
 		frappe.db.set_value("Forecourt Shift", self.shift.name, "status", "Closed")
 		self.assertFalse(sales_cash.get_service_form(self.shift.name)["can_create"])
+
+	def test_add_collection_appends_a_row_and_recalculates_cashier(self) -> None:
+		result = sales_cash.add_collection(
+			self.shift.name,
+			{
+				"collection_type": "Mobile Money",
+				"cashier": self.cashier,
+				"reference": "MM-TEST-001",
+				"amount": 500,
+			},
+		)
+		self.assertTrue(result["saved"])
+		# collection row appears in the returned list
+		refs = [c["reference"] for c in result["collections"]["rows"]]
+		self.assertIn("MM-TEST-001", refs)
+		# cashier row is refreshed: mobile money increases accounted
+		cashier = next(c for c in result["cashiers"] if c["cashier"] == self.cashier)
+		self.assertEqual(cashier["mobile"], 500.0)
+
+	def test_add_collection_refuses_invalid_type(self) -> None:
+		with self.assertRaises(frappe.ValidationError):
+			sales_cash.add_collection(self.shift.name, {"collection_type": "Cheque", "amount": 100})
+
+	def test_add_collection_refused_on_closed_shift(self) -> None:
+		frappe.db.set_value("Forecourt Shift", self.shift.name, "status", "Closed")
+		with self.assertRaises(frappe.ValidationError):
+			sales_cash.add_collection(
+				self.shift.name, {"collection_type": "Card", "cashier": self.cashier, "amount": 200}
+			)
+
+	def test_save_cash_count_sets_counted_cash_and_computes_difference(self) -> None:
+		result = sales_cash.save_cash_count(self.shift.name, self.cashier, 9000)
+		cashier = next(c for c in result["cashiers"] if c["cashier"] == self.cashier)
+		self.assertEqual(cashier["cash_counted"], 9000.0)
+		# expected is 10000 (100 L x 100), so difference = 9000 - 10000 = -1000
+		self.assertEqual(cashier["difference"], -1000.0)
+		self.assertFalse(cashier["resolved"])
+
+	def test_save_cash_count_replaces_a_prior_entry(self) -> None:
+		sales_cash.save_cash_count(self.shift.name, self.cashier, 9500)
+		result = sales_cash.save_cash_count(self.shift.name, self.cashier, 10000)
+		cashier = next(c for c in result["cashiers"] if c["cashier"] == self.cashier)
+		self.assertEqual(cashier["cash_counted"], 10000.0)
+		self.assertEqual(cashier["difference"], 0.0)
+
+	def test_save_cash_count_refused_on_closed_shift(self) -> None:
+		frappe.db.set_value("Forecourt Shift", self.shift.name, "status", "Closed")
+		with self.assertRaises(frappe.ValidationError):
+			sales_cash.save_cash_count(self.shift.name, self.cashier, 10000)
+
+	def test_save_cash_count_refused_for_unknown_cashier(self) -> None:
+		with self.assertRaises(frappe.ValidationError):
+			sales_cash.save_cash_count(self.shift.name, "NOBODY", 10000)
+
+	def test_add_resolution_clears_the_difference(self) -> None:
+		sales_cash.save_cash_count(self.shift.name, self.cashier, 9000)
+		result = sales_cash.add_resolution(
+			self.shift.name,
+			{
+				"resolution_for": "Cashier",
+				"cashier": self.cashier,
+				"action": "Write off",
+				"amount": 1000,
+				"reason": "Counting error",
+			},
+		)
+		cashier = next(c for c in result["cashiers"] if c["cashier"] == self.cashier)
+		self.assertEqual(cashier["difference"], -1000.0)
+		self.assertTrue(cashier["resolved"])
+		self.assertEqual(cashier["resolutions"][0]["action"], "Write off")
+
+	def test_add_resolution_refused_on_closed_shift(self) -> None:
+		frappe.db.set_value("Forecourt Shift", self.shift.name, "status", "Closed")
+		with self.assertRaises(frappe.ValidationError):
+			sales_cash.add_resolution(
+				self.shift.name,
+				{"cashier": self.cashier, "action": "Write off", "amount": 500, "reason": "Counting error"},
+			)
+
+	def test_add_collection_refuses_cashier_not_on_shift(self) -> None:
+		"""D-2: unknown cashier must be rejected; shift must not be mutated."""
+		doc_before = frappe.get_doc("Forecourt Shift", self.shift.name)
+		cashier_names_before = [c.cashier for c in doc_before.cashiers]
+		with self.assertRaises(frappe.ValidationError):
+			sales_cash.add_collection(
+				self.shift.name,
+				{"collection_type": "Mobile Money", "cashier": "EMP-GHOST-001", "amount": 500},
+			)
+		doc_after = frappe.get_doc("Forecourt Shift", self.shift.name)
+		self.assertEqual([c.cashier for c in doc_after.cashiers], cashier_names_before)
+
+	def test_save_cash_count_zero_records_a_submitted_count(self) -> None:
+		"""D-5: explicitly entered 0.00 must be persisted as a count row, not silently dropped."""
+		sales_cash.save_cash_count(self.shift.name, self.cashier, 0)
+		doc = frappe.get_doc("Forecourt Shift", self.shift.name)
+		rows = [r for r in doc.cash_counts if r.cashier == self.cashier]
+		self.assertEqual(len(rows), 1)
+		self.assertEqual(rows[0].amount, 0.0)
+
+	def test_save_cash_count_raises_when_company_has_no_configured_currency(self) -> None:
+		"""D-3: missing company currency must raise a clear config error, not fall back to USD."""
+		real = frappe.get_cached_value
+		with (
+			patch(
+				"frappe.get_cached_value",
+				side_effect=lambda dt, name, fld: (
+					None if dt == "Company" and fld == "default_currency" else real(dt, name, fld)
+				),
+			),
+			patch("frappe.db.get_default", return_value=None),
+		):
+			with self.assertRaises(frappe.ValidationError):
+				sales_cash.save_cash_count(self.shift.name, self.cashier, 100)
 
 
 class TestForecourtIncident(_PageFixture):

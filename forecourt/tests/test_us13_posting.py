@@ -731,6 +731,30 @@ class TestUS13Posting(FMSTestCase):
 		self.assertEqual({p.fms_cashier: p.paid_amount for p in drops}, {self.amina: 50000, self.brian: 5000})
 		self.assertTrue(all(p.paid_to == safe and p.paid_from == till for p in drops))
 
+	def test_D1_cash_pe_does_not_subtract_opening_float(self) -> None:
+		"""D-1 regression: _make_cash_pe must NOT subtract the opening float from the PE amount.
+
+		Formula (approved): cash_amount = expected - debt_receipts - service_amount
+		                                   - mobile - card - credit - voucher
+
+		Amina float=2,000; Brian float=3,000. If `- float_amount` were reintroduced,
+		Amina's PE would be 89,180 (off by 2,000) and Brian's 16,400 (off by 3,000).
+		The walk-in invoice would be underpaid by the combined float (5,000).
+		"""
+		till = self.accounts["till"]
+		cash_pe = {p.fms_cashier: flt(p.paid_amount) for p in self.payments if p.paid_to == till}
+		shift = frappe.get_doc("Forecourt Shift", self.shift.name)
+		floats = {c.cashier: flt(c.float_amount) for c in shift.cashiers}
+		# Precondition: both cashiers must have non-zero floats
+		self.assertEqual(floats.get(self.amina), 2000.0, "Amina must have float=2000 for this test")
+		self.assertEqual(floats.get(self.brian), 3000.0, "Brian must have float=3000 for this test")
+		# Correct PE amounts (float NOT subtracted)
+		self.assertAlmostEqual(cash_pe.get(self.amina), 91180.0, places=2)
+		self.assertAlmostEqual(cash_pe.get(self.brian), 19400.0, places=2)
+		# Erroneous amounts that would result FROM subtracting float — must not appear
+		self.assertNotAlmostEqual(cash_pe.get(self.amina), 91180.0 - floats[self.amina], places=2)
+		self.assertNotAlmostEqual(cash_pe.get(self.brian), 19400.0 - floats[self.brian], places=2)
+
 	def test_walkin_receivable_fully_settled_and_credit_customer_owes(self) -> None:
 		self.assertAlmostEqual(
 			flt(frappe.db.get_value("Sales Invoice", self.walkin_si, "outstanding_amount")), 0, places=2

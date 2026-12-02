@@ -189,7 +189,7 @@ extend_bootinfo = "forecourt.boot.get_bootinfo"
 app_include_js = [
 	"/assets/forecourt/js/station_default.js",
 	"/assets/forecourt/js/report_filters.js",
-	"/assets/forecourt/js/forecourt_pages.js",
+	"forecourt_pages.bundle.js",
 ]
 
 # include js, css files in header of web template

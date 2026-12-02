@@ -130,6 +130,7 @@ class TestCashierBalanceProperties(unittest.TestCase):
 				opening_float=ofloat,
 			)
 			balance(cb)
+			# opening_float is subtracted from cash on the accounted side (design guide 7.2).
 			self.assertAlmostEqual(cb.expected, fuel + item + debt, places=6)
 			self.assertAlmostEqual(
 				cb.accounted,

@@ -1,0 +1,39 @@
+{
+ "doctype": "Page",
+ "name": "forecourt-shift-workspace",
+ "page_name": "forecourt-shift-workspace",
+ "title": "Shift Workspace",
+ "module": "Forecourt Shift",
+ "standard": "Yes",
+ "icon": "shift",
+ "system_page": 0,
+ "roles": [
+  {
+   "role": "Supervisor"
+  },
+  {
+   "role": "Assistant Station Manager"
+  },
+  {
+   "role": "Station Manager"
+  },
+  {
+   "role": "Area Manager"
+  },
+  {
+   "role": "Forecourt Director"
+  },
+  {
+   "role": "Station Accountant"
+  },
+  {
+   "role": "Forecourt Investor"
+  },
+  {
+   "role": "Forecourt Administrator"
+  },
+  {
+   "role": "System Manager"
+  }
+ ]
+}

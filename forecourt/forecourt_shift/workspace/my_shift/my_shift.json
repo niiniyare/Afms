@@ -1,0 +1,85 @@
+{
+  "app": "forecourt",
+  "charts": [],
+  "content": "[{\"id\":\"nc1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"FMS - My Open Shift\",\"col\":6}},{\"id\":\"nc2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"FMS - My Balance\",\"col\":6}},{\"id\":\"sc1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"My Open Shift\",\"col\":4}},{\"id\":\"sc2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"My Statement\",\"col\":4}},{\"id\":\"sc3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"My Credit Slips\",\"col\":4}},{\"id\":\"sc4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Fuel Own Use\",\"col\":4}},{\"id\":\"cd1\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports\",\"col\":12}}]",
+  "doctype": "Workspace",
+  "icon": "user",
+  "is_hidden": 0,
+  "label": "My Shift",
+  "links": [
+    {
+      "type": "Card Break",
+      "label": "Reports",
+      "hidden": 0,
+      "is_query_report": 0,
+      "link_count": 2,
+      "onboard": 0
+    },
+    {
+      "type": "Link",
+      "label": "Cashier Statement",
+      "link_to": "Cashier Statement",
+      "link_type": "Report",
+      "hidden": 0,
+      "is_query_report": 1,
+      "onboard": 0,
+      "link_count": 0
+    },
+    {
+      "type": "Link",
+      "label": "Sales by Cashier",
+      "link_to": "Sales by Cashier",
+      "link_type": "Report",
+      "hidden": 0,
+      "is_query_report": 1,
+      "onboard": 0,
+      "link_count": 0
+    }
+  ],
+  "module": "Forecourt Shift",
+  "name": "My Shift",
+  "number_cards": [
+    {"number_card_name": "FMS - My Open Shift", "label": "My Open Shift"},
+    {"number_card_name": "FMS - My Balance", "label": "My Balance"}
+  ],
+  "parent_page": "Forecourt",
+  "public": 1,
+  "quick_lists": [],
+  "roles": [
+    {"role": "Site Cashier"},
+    {"role": "Forecourt Sales Operator"}
+  ],
+  "sequence_id": 2.0,
+  "shortcuts": [
+    {
+      "type": "DocType",
+      "label": "My Open Shift",
+      "link_to": "Forecourt Shift",
+      "doc_view": "List",
+      "color": "Orange",
+      "stats_filter": "{\"docstatus\": 0}",
+      "format": "{} open"
+    },
+    {
+      "type": "Report",
+      "label": "My Statement",
+      "link_to": "Cashier Statement",
+      "is_query_report": 1,
+      "color": "Grey"
+    },
+    {
+      "type": "Report",
+      "label": "My Credit Slips",
+      "link_to": "Credit Slips Register",
+      "is_query_report": 1,
+      "color": "Grey"
+    },
+    {
+      "type": "DocType",
+      "label": "Fuel Own Use",
+      "link_to": "Stock Entry",
+      "doc_view": "New",
+      "color": "Blue"
+    }
+  ]
+}

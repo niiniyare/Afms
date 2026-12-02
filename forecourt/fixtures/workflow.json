@@ -105,6 +105,20 @@
     ],
     "transitions": [
       {
+        "state": "Not Required",
+        "action": "Flag for Approval",
+        "next_state": "Pending Approval",
+        "allowed": "Station Manager",
+        "condition": ""
+      },
+      {
+        "state": "Pending Approval",
+        "action": "Clear Approval Flag",
+        "next_state": "Not Required",
+        "allowed": "Station Manager",
+        "condition": ""
+      },
+      {
         "state": "Pending Approval",
         "action": "Approve",
         "next_state": "Approved",
@@ -117,6 +131,34 @@
         "next_state": "Rejected",
         "allowed": "Area Manager",
         "condition": "doc.owner != frappe.session.user"
+      },
+      {
+        "state": "Approved",
+        "action": "Flag for Approval",
+        "next_state": "Pending Approval",
+        "allowed": "Station Manager",
+        "condition": ""
+      },
+      {
+        "state": "Approved",
+        "action": "Clear Approval Flag",
+        "next_state": "Not Required",
+        "allowed": "Station Manager",
+        "condition": ""
+      },
+      {
+        "state": "Rejected",
+        "action": "Flag for Approval",
+        "next_state": "Pending Approval",
+        "allowed": "Station Manager",
+        "condition": ""
+      },
+      {
+        "state": "Rejected",
+        "action": "Clear Approval Flag",
+        "next_state": "Not Required",
+        "allowed": "Station Manager",
+        "condition": ""
       }
     ]
   },
