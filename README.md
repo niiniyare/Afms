@@ -7,8 +7,8 @@ Serves multiple stations owned by different companies, dealers and investors. St
 | Document | Purpose |
 |---|---|
 | [CLAUDE.md](CLAUDE.md) | Rules for developers and agents |
-| [docs/fms.md](docs/fms.md) | Design guide: behaviour, rules, formulas, error codes |
-| [docs/catalogue.md](docs/catalogue.md) | DocType catalogue: names, fields, permissions, workspaces |
+| [docs/v1/fms.md](docs/v1/fms.md) | Design guide: behaviour, rules, formulas, error codes |
+| [docs/v1/catalogue.md](docs/v1/catalogue.md) | DocType catalogue: names, fields, permissions, workspaces |
 | [TASKS.md](TASKS.md) | Task list and progress |
 
 ## Installation

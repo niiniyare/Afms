@@ -18,8 +18,8 @@ The three questions every feature serves:
 
 | Document | Use it for |
 |---|---|
-| `docs/fms.md` (the *design guide*) | Behaviour, business rules, formulas, gates, error codes, open decisions (section 19) |
-| `docs/catalogue.md` (the *catalogue*) | Exact DocTypes, fields, naming, permissions, custom fields, workspaces. **Authoritative for names.** |
+| `docs/v1/fms.md` (the *design guide*) | Behaviour, business rules, formulas, gates, error codes, open decisions (section 19) |
+| `docs/v1/catalogue.md` (the *catalogue*) | Exact DocTypes, fields, naming, permissions, custom fields, workspaces. **Authoritative for names.** |
 | `TASKS.md` (the *task list*) | The task list and the project's progress. Work only on tasks listed there. |
 | `CLAUDE.md` | These rules |
 
@@ -185,7 +185,7 @@ Logs: `logs/` in the bench (`web.error.log`, `worker.error.log`, `frappe.log`) a
 - Mobile money and card payments are posted one transaction per Payment Entry, with the provider reference.
 - Shift link on the native documents the FMS posts or reads; Station as accounting dimension; no tenant field.
 - Shift status is set by the controller; a Frappe Workflow is used only for the approval step, on its own `approval_state` field (design guide 6.2, D19).
-- `niiniyare/Afms` is the app repository; the documents keep their current names (`docs/fms.md`, `docs/catalogue.md`, `TASKS.md`).
+- `niiniyare/Afms` is the app repository. The specification documents keep their names and, since commit `f912e30`, live in `docs/v1/` (`docs/v1/fms.md`, `docs/v1/catalogue.md` and the others); `TASKS.md` stays at the repository root. `docs/v2/` is the organised, audience-oriented documentation layer; where it disagrees with `docs/v1/`, `docs/v1/` takes precedence.
 - **Still open:** deployment model (one shared site, separate sites with a group site, or a mix). Keep code compatible with both (design guide 4.2a).
 - **Proposed, awaiting confirmation:** decisions D16–D36 in design guide section 19.
 

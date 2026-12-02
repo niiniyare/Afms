@@ -1,5 +1,7 @@
 # Data Model
 
+[Documentation Home](../README.md) › [Index](../INDEX.md) › Architecture › Data Model
+
 | Field | Value |
 |---|---|
 | **Title** | Data Model |

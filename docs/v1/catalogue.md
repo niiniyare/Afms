@@ -3,7 +3,7 @@
 **Version:** 1.2 (grouping of modules and DocTypes, workspaces, dashboards, navigation and shortcuts; proposed non-fuel and Mode B DocTypes listed)
 **Date:** 2026-11-06
 **App:** `forecourt` (Frappe Framework v16, ERPNext v16, HRMS v16 optional)
-**Companion documents:** [fms.md](fms.md) (the design guide: the *why*), [../TASKS.md](../TASKS.md) (the task list: the *build order*), [../CLAUDE.md](../CLAUDE.md) (rules for developers and agents)
+**Companion documents:** [fms.md](fms.md) (the design guide: the *why*), [../../TASKS.md](../../TASKS.md) (the task list: the *build order*), [../../CLAUDE.md](../../CLAUDE.md) (rules for developers and agents)
 
 This catalogue lists every DocType the FMS app defines, every custom field it adds to ERPNext DocTypes, and how they are grouped in workspaces and navigation. DocTypes are ordered **from least dependent to most dependent**, which is also the order in which they are built (see the task list). A few fields link *forward* to a DocType built later; they are added by the later task (section 3.1). If this catalogue and the design guide disagree on a field name or a DocType name, this catalogue wins. The design guide wins on behaviour.
 

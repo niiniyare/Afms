@@ -1,5 +1,7 @@
 # DocType Catalogue
 
+[Documentation Home](../README.md) › [Index](../INDEX.md) › Functional Specifications › DocType Catalogue
+
 | Field | Value |
 |---|---|
 | **Title** | DocType Catalogue |
@@ -8,7 +10,7 @@
 | **Audience** | Developers, QA, AI coding agents |
 | **Last Reviewed** | 2026-12-01 |
 | **Source** | docs/v1/catalogue.md v1.2 |
-| **Related Documents** | [Architecture Overview](../04-architecture/architecture-overview.md) · [Data Model](../04-architecture/data-model.md) · [Report Catalogue](report-catalogue.md) |
+| **Related Documents** | [Architecture Overview](../04-architecture/architecture-overview.md) · [Data Model](../04-architecture/data-model.md) · [Outputs and Listings](outputs-and-listings.md) |
 
 ---
 
@@ -192,6 +194,7 @@ AFMS does not create these DocTypes. It reads, posts to and adds custom fields t
 
 | | |
 |---|---|
-| **Next** | [Report Catalogue](report-catalogue.md) |
+| **Previous** | [Architecture Decision Index](../04-architecture/decisions/adr-index.md) |
+| **Next** | [Outputs and Listings](outputs-and-listings.md) |
 | **Home** | [Documentation Home](../README.md) |
-| **Related** | [Data Model](../04-architecture/data-model.md) · [docs/v1/catalogue.md](../v1/catalogue.md) |
+| **Related** | [Data Model](../04-architecture/data-model.md) · [docs/v1/catalogue.md](../../v1/catalogue.md) |

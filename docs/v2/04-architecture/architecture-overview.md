@@ -1,5 +1,7 @@
 # Architecture Overview
 
+[Documentation Home](../README.md) › [Index](../INDEX.md) › Architecture › Architecture Overview
+
 | Field | Value |
 |---|---|
 | **Title** | Architecture Overview |
@@ -206,6 +208,7 @@ When correction code needs to cancel a document, it sets `frappe.flags.fms_corre
 
 | | |
 |---|---|
+| **Previous** | [Business Rules and Architecture Constraints](../03-domain/business-rules.md) |
 | **Next** | [Data Model](data-model.md) |
 | **Home** | [Documentation Home](../README.md) |
 | **Related** | [Data Model](data-model.md) · [Security and Permissions](security-and-permissions.md) · [Business Rules](../03-domain/business-rules.md) |

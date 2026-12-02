@@ -1,5 +1,7 @@
 # Security and Permissions
 
+[Documentation Home](../README.md) › [Index](../INDEX.md) › Architecture › Security and Permissions
+
 | Field | Value |
 |---|---|
 | **Title** | Security and Permissions |
@@ -38,7 +40,7 @@ A user permitted to Station A cannot list or open records belonging to Station B
 
 ## 2. Roles
 
-AFMS defines 13 roles, all shipped as fixtures:
+The roles below appear in DocType and workspace permission rows. There is no `role.json` fixture; Frappe creates the roles from those permission rows. Role names are not yet consistent across the catalogue, design guide and code (review item R21, open); see [User Management §6](../10-administration/user-management.md#6-known-inconsistency-in-role-names).
 
 | Role | Category | Typical access |
 |---|---|---|

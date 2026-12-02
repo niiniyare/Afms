@@ -1,5 +1,7 @@
 # Implementation Guide
 
+[Documentation Home](../README.md) › [Index](../INDEX.md) › Engineering › Implementation Guide
+
 | Field | Value |
 |---|---|
 | **Title** | Implementation Guide |
@@ -20,7 +22,7 @@
 4. [Adding a posting function](#4-adding-a-posting-function)
 5. [Adding a close gate](#5-adding-a-close-gate)
 6. [Adding a custom field on an ERPNext DocType](#6-adding-a-custom-field-on-an-erpnext-doctype)
-7. [Adding a report](#7-adding-a-report)
+7. [Adding a report](#7-adding-a-report-frappe-script-report)
 8. [Adding a patch](#8-adding-a-patch)
 9. [Verify before tick](#9-verify-before-tick)
 
@@ -167,5 +169,6 @@ For tasks with UI verification steps, list them in the pull request and leave th
 | | |
 |---|---|
 | **Previous** | [Coding Standards](coding-standards.md) |
+| **Next** | [Testing Strategy](../07-quality-assurance/testing-strategy.md) |
 | **Home** | [Documentation Home](../README.md) |
 | **Related** | [Architecture Overview](../04-architecture/architecture-overview.md) · [Coding Standards](coding-standards.md) |

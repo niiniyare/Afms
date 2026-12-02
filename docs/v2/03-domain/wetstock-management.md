@@ -1,5 +1,7 @@
 # Wetstock Management
 
+[Documentation Home](../README.md) › [Index](../INDEX.md) › Domain › Wetstock Management
+
 | Field | Value |
 |---|---|
 | **Title** | Wetstock Management |
@@ -9,7 +11,7 @@
 | **Last Reviewed** | 2026-12-01 |
 | **Source** | docs/v1/fms.md §5 |
 | **Related Decisions** | None specific |
-| **Related Documents** | [Shift Operations](shift-operations.md) · [Error Codes](../14-reference/error-codes.md) |
+| **Related Documents** | [Shift Operations](shift-operations.md) · [Error Codes](../12-reference/error-codes.md) |
 
 ---
 
@@ -182,4 +184,4 @@ flowchart TD
 | **Previous** | [Forecourt Operations](forecourt-operations.md) |
 | **Next** | [Shift Operations](shift-operations.md) |
 | **Home** | [Documentation Home](../README.md) |
-| **Related** | [Error Codes](../14-reference/error-codes.md) |
+| **Related** | [Error Codes](../12-reference/error-codes.md) |

@@ -73,7 +73,7 @@ Every report has an ID `DOM-nn` (for example `WET-03`), used in tasks, tests and
 14. [Mobile money, card and bank (PAY)](#14-mobile-money-card-and-bank-pay)
 15. [Credit customers and fleets (CRD)](#15-credit-customers-and-fleets-crd)
 16. [Purchases, suppliers and payables (PUR)](#16-purchases-suppliers-and-payables-pur)
-17. [Shop, lubricants, LPG and services (DRY, LPG, SRV)](#17-shop-lubricants-lpg-and-services-dry-lpg-srv)
+17. [Shop, lubricants, LPG and services (DRY, LPG, SRV)](#17-shop-lubricants-lpg-and-services-dry-lpg-srv-p)
 18. [Expenses and own use (EXP)](#18-expenses-and-own-use-exp)
 19. [Staff and productivity (STF)](#19-staff-and-productivity-stf)
 20. [Control, fraud and audit (CTL)](#20-control-fraud-and-audit-ctl)

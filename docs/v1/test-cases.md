@@ -3,7 +3,7 @@
 **Version:** 1.0 (draft for review)
 **Date:** 2026-11-06
 **Applies to:** the `forecourt` app (AFMS) on Frappe Framework v16 and ERPNext v16 (HRMS v16 optional)
-**Companion documents:** [fms.md](fms.md) v1.3 (behaviour; 16.3 testing) · [catalogue.md](catalogue.md) v1.2 (DocTypes, fields) · [TASKS.md](../TASKS.md) v1.1 (sections I, K, L, N) · [reporting-catalogue.md](reporting-catalogue.md) v1.0 (section 29, report tests) · [ui-ux-design-guide.md](ui-ux-design-guide.md) v1.0 · [fms-nonfuel.md](fms-nonfuel.md) v0.2 (proposed)
+**Companion documents:** [fms.md](fms.md) v1.3 (behaviour; 16.3 testing) · [catalogue.md](catalogue.md) v1.2 (DocTypes, fields) · [TASKS.md](../../TASKS.md) v1.1 (sections I, K, L, N) · [reporting-catalogue.md](reporting-catalogue.md) v1.0 (section 29, report tests) · [ui-ux-design-guide.md](ui-ux-design-guide.md) v1.0 · [fms-nonfuel.md](fms-nonfuel.md) v0.2 (proposed)
 **Audience:** developers, AI coding agents writing tests, QA, the owner, auditors
 
 AFMS posts money and stock. A wrong number is not a cosmetic bug: it is a missing shilling in a cashier's balance, a litre of diesel that disappears from the books, or a fraud that goes unseen. This catalogue therefore tests **every corner**, including situations that rarely or never happen at a well-run station: power cuts in the middle of a close, a provider sending the same payment three times, a meter rolling over to exactly the opening value, a correction made after the next shift has closed.

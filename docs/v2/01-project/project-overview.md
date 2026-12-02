@@ -1,5 +1,7 @@
 # Project Overview
 
+[Documentation Home](../README.md) › [Index](../INDEX.md) › Project › Project Overview
+
 | Field | Value |
 |---|---|
 | **Title** | AFMS Project Overview |
@@ -48,7 +50,7 @@ A forecourt serves many customers per hour. The core accountability chain is:
 - **Shift** is the unit of accountability. When a shift is submitted, the system posts all ERPNext documents for that shift in one atomic transaction.
 - **Director / manager** approves the shift and any variances beyond the tolerance limits.
 
-The system supports multiple companies, multiple stations per company, multiple cashiers per shift, and multiple dealers or investors each with their own site. See [docs/v1/fms.md §4](../v1/fms.md) for the full organisation model.
+The system supports multiple companies, multiple stations per company, multiple cashiers per shift, and multiple dealers or investors each with their own site. See [docs/v1/fms.md §4](../../v1/fms.md) for the full organisation model.
 
 ---
 
@@ -88,14 +90,14 @@ The system supports multiple companies, multiple stations per company, multiple 
 - Shift close: atomic posting of Sales Invoices, Payment Entries, Journal Entries, Stock Reconciliations, all five FMS ledgers
 - Cashier accountability: expected vs accounted formula, payment attribution, shortage/excess resolution
 - Approval workflow: shift approval and shift correction with director approval
-- Reports: 60+ Script Reports across all operational domains (see [Report Catalogue](../05-functional-specifications/report-catalogue.md))
+- Reports: 60+ Script Reports across all operational domains (see [Outputs and Listings](../05-functional-specifications/outputs-and-listings.md))
 - Permissions: station-level row filtering for 18 DocTypes; 13 custom roles
 - Integrations: mobile money (Payment Feed Entry), bank statement import, fiscal adapter (eTIMS)
 - Workspaces and dashboards
 
 ### Proposed scope (not built; awaiting owner confirmation)
 
-- Non-fuel / dry stock (Mode A count-based): from [docs/v1/fms-nonfuel.md](../v1/fms-nonfuel.md); decisions D37–D62
+- Non-fuel / dry stock (Mode A count-based): from [docs/v1/fms-nonfuel.md](../../v1/fms-nonfuel.md); decisions D37–D62
 - Mode B transaction-based operations: pump controller, PDQ/POS app, real-time posting
 - LPG cylinder exchange
 - Services module (car wash, tyre work)
@@ -147,6 +149,7 @@ AFMS does not modify Frappe, ERPNext or HRMS source code. It extends them throug
 
 | | |
 |---|---|
+| **Previous** | [Documentation Standards](../DOCUMENTATION-STANDARDS.md) |
 | **Next** | [Decision Register](governance/decision-register.md) |
 | **Home** | [Documentation Home](../README.md) |
 | **Related** | [Implementation Status](implementation-status.md) |

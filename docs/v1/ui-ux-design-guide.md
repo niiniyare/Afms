@@ -4,7 +4,7 @@
 **Date:** 2026-11-06
 **Applies to:** the `forecourt` app (AFMS) on Frappe Framework v16 and ERPNext v16 (HRMS v16 optional).
 
-**Companion documents:** [FMS ](fms.md) v1.3 (behaviour) · [Catalogue ](catalogue.md) v1.2 (DocTypes, fields; authoritative for names) · [fms-nonfuel.md](fms-nonfuel.md) v0.2 (non-fuel and Mode B, proposed) · [TASKS.md](../TASKS.md) v1.1 (progress)
+**Companion documents:** [FMS ](fms.md) v1.3 (behaviour) · [Catalogue ](catalogue.md) v1.2 (DocTypes, fields; authoritative for names) · [fms-nonfuel.md](fms-nonfuel.md) v0.2 (non-fuel and Mode B, proposed) · [TASKS.md](../../TASKS.md) v1.1 (progress)
 **Audience:** developers, AI coding agents, reviewers, the owner
 
 This guide is the reference for how AFMS looks and behaves on screen: workspace, navigation, forms, grids, dialogs, buttons, reports, dashboards, statuses, messages and wording. It does not change behaviour defined in fms.md or names defined in catalogue.md. Where it recommends a change to either, the change is listed in [section 25](#25-design-decisions-and-outstanding-questions) for the owner to confirm.

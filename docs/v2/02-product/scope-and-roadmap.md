@@ -1,5 +1,7 @@
 # Scope and Roadmap
 
+[Documentation Home](../README.md) › [Index](../INDEX.md) › Product › Scope and Roadmap
+
 | Field | Value |
 |---|---|
 | **Title** | AFMS Scope and Roadmap |
@@ -51,7 +53,7 @@ Pump controller (FCC) HTTPS upload integration, ATG (tank gauge) integration, ed
 
 ### Phase 6 — Non-fuel module (Proposed)
 
-Dry stock count management (Mode A), Services module (car wash, tyre work), LPG cylinder exchange, Dry Stock Ledger Entry (D51 decided but not yet built). Requires formal owner acceptance of [docs/v1/fms-nonfuel.md](../v1/fms-nonfuel.md).
+Dry stock count management (Mode A), Services module (car wash, tyre work), LPG cylinder exchange, Dry Stock Ledger Entry (D51 decided but not yet built). Requires formal owner acceptance of [docs/v1/fms-nonfuel.md](../../v1/fms-nonfuel.md).
 
 ---
 

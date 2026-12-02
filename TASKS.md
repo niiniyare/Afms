@@ -5,7 +5,7 @@
 **Version:** 1.1 (documentation review: repository, forward links, approval workflow, proposed decisions) · **Date:** 2026-10-20
 **Stack:** Frappe Framework v16, ERPNext v16, HRMS v16 (optional), app `forecourt`
 **Repository:** [niiniyare/Afms](https://github.com/niiniyare/Afms), which is also the app repository (the `forecourt` app sits at its root)
-**Specs:** [docs/fms.md](docs/fms.md) (design guide: behaviour) · [docs/catalogue.md](docs/catalogue.md) (DocTypes, fields, workspaces) · [CLAUDE.md](CLAUDE.md) (rules for developers and agents)
+**Specs:** [docs/v1/fms.md](docs/v1/fms.md) (design guide: behaviour) · [docs/v1/catalogue.md](docs/v1/catalogue.md) (DocTypes, fields, workspaces) · [CLAUDE.md](CLAUDE.md) (rules for developers and agents)
 **Agent skills:** [Frappe Claude Skill Package](https://github.com/Impertio-Studio/Frappe_Claude_Skill_Package) (now published as `OpenAEC-Foundation/Frappe_Claude_Skill_Package`), installed as project skills in `.claude/skills/`
 
 ---
@@ -92,7 +92,7 @@ Types: `feat`, `fix`, `test`, `chore`, `docs`, `refactor`, `ci`. Modules: `setup
   - **Skills:** `frappe-ops-bench`, `frappe-ops-upgrades` (version requirements)
   - **Description:** On the development machine (Ubuntu 24.04 or newer, macOS, or WSL2), install the versions Frappe v16 requires: Python 3.14+, Node.js 24+, Yarn, MariaDB (the version listed in the v16 install notes), Redis, git, and the PDF prerequisites listed for v16. Use `uv` or `pyenv` for Python and `nvm` for Node so other projects are not affected.
   - **Expectation:** All tools report the required versions.
-  - **Deliverables:** A short `docs/dev-setup.md` in this repository (added in B03) listing exact versions installed.
+  - **Deliverables:** A short `docs/v1/dev-setup.md` in this repository (added in B03) listing exact versions installed.
   - **Verify:** `python3.14 --version`, `node --version` (v24.x), `yarn --version`, `mariadb --version`, `redis-server --version`.
   - **Commit:** none (documented in B03).
 
@@ -163,8 +163,8 @@ Types: `feat`, `fix`, `test`, `chore`, `docs`, `refactor`, `ci`. Modules: `setup
   - **Commit:** `chore(env): scaffold forecourt app`
 
 - [x] **FMS-B03 · Documentation · Development setup notes** · S · B02
-  - **Description:** The design guide (`docs/fms.md`), the catalogue (`docs/catalogue.md`), this file and `CLAUDE.md` are already in the repository. Add `docs/dev-setup.md` from A01 and check that the scaffold from B02 did not overwrite any of them.
-  - **Verify:** `docs/dev-setup.md`, `docs/fms.md`, `docs/catalogue.md`, `TASKS.md` and `CLAUDE.md` visible on GitHub.
+  - **Description:** The design guide (`docs/v1/fms.md`), the catalogue (`docs/v1/catalogue.md`), this file and `CLAUDE.md` are already in the repository. Add `docs/v1/dev-setup.md` from A01 and check that the scaffold from B02 did not overwrite any of them.
+  - **Verify:** `docs/v1/dev-setup.md`, `docs/v1/fms.md`, `docs/v1/catalogue.md`, `TASKS.md` and `CLAUDE.md` visible on GitHub.
   - **Commit:** `docs: add development setup notes`
 
 - [x] **FMS-B04 · Configure · Install the skill package as project skills** · S · A08, B02
@@ -784,7 +784,7 @@ No Frappe imports in `forecourt/calc/`. Tests use `UnitTestCase` (or plain pytes
 
 - [ ] **FMS-M01 · Prototyping · Choose the hosting model** · S · —
   - **Skills:** `frappe-ops-deployment`, `frappe-ops-cloud`
-  - **Description:** Compare Frappe Cloud, a VPS with `bench setup production`, and Docker (`frappe_docker`). Record the choice and the deployment decision D1 (shared site or separate sites) in `docs/decisions.md`.
+  - **Description:** Compare Frappe Cloud, a VPS with `bench setup production`, and Docker (`frappe_docker`). Record the choice and the deployment decision D1 (shared site or separate sites) in `docs/v1/decisions.md`.
   - **Verify:** Owner signs off the decision in the pull request.
   - **Commit:** `docs: hosting decision`
 
@@ -863,12 +863,12 @@ No Frappe imports in `forecourt/calc/`. Tests use `UnitTestCase` (or plain pytes
 
 ## Q. UI/UX improvements (from ui-ux-design-guide.md)
 
-Decisions UX-01 and Q-11 confirmed 2026-11-06. FMS-U01 gap audit complete (2026-11-06); gap table in `docs/ui-ux-design-guide.md` section 24.1.
+Decisions UX-01 and Q-11 confirmed 2026-11-06. FMS-U01 gap audit complete (2026-11-06); gap table in `docs/v1/ui-ux-design-guide.md` section 24.1.
 
 | Task | Size | Depends on | Scope |
 |---|---|---|---|
-| ~~FMS-U01~~ ✓ | S | — | Gap audit done 2026-11-06; gap table appended to `docs/ui-ux-design-guide.md` §24.1 |
-| ~~FMS-U02~~ ✓ | M | U01 | Forecourt workspace: Fuel Own Use shortcut added, Open Shifts + New GRN stats_filter live counts, Payment Import Batch link card, Workspace added to fixtures; retire_old_workspaces.py patch created (not registered — apply when owner confirms) — 2026-11-06 |
+| ~~FMS-U01~~ ✓ | S | — | Gap audit done 2026-11-06; gap table appended to `docs/v1/ui-ux-design-guide.md` §24.1 |
+| ~~FMS-U02~~ ✓ | M | U01 | Forecourt workspace: Fuel Own Use shortcut added, Open Shifts + New GRN stats_filter live counts, Payment Import Batch link card, Workspace added to fixtures; a retire_old_workspaces.py patch was created but never registered, and was removed in commit 223a352 (the workspaces now ship as children of the single Forecourt workspace) — 2026-11-06 |
 | ~~FMS-U03~~ ✓ | S | U01 | Shift form: `tab_prices`→`tab_overview` (label "Overview"), `tab_items`→`tab_shop` (label "Shop") in DocType JSON — both copies updated 2026-11-06 |
 | ~~FMS-U04~~ ✓ | M | U03 | Grid standards: column widths (10 units), flag column, row order, *Show all meters* toggle, *History* row button — meter_reading(10 col) and tank_dip(9 col) JSON updated; flag Data fields added; cannot_add/delete_rows on system grids; tank order_by name; JS: _set_meter_flag, _set_tank_dip_flag, _color_grid_flags, _setup_meters_toggle (frappe.meta toggle), _add_meter_history_button — 2026-11-06 |
 | ~~FMS-U05~~ ✓ | S | U03 | *New Shift* dialog + next-shift prompt + error codes S116–S119 in `errors.py` — `create.py` + form/list JS 2026-11-06 |
@@ -890,7 +890,7 @@ Decisions UX-01 and Q-11 confirmed 2026-11-06. FMS-U01 gap audit complete (2026-
 
 ## R. Reporting framework and new reports (from reporting-catalogue.md)
 
-The catalogue is at `docs/reporting-catalogue.md`. These tasks follow sections 32 (build plan) and 27 (permissions). Depends on FMS-R02 (shared framework) before any new report.
+The catalogue is at `docs/v1/reporting-catalogue.md`. These tasks follow sections 32 (build plan) and 27 (permissions). Depends on FMS-R02 (shared framework) before any new report.
 
 | Task | Size | Depends on | Scope |
 |---|---|---|---|

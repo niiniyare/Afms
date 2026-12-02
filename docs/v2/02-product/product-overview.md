@@ -1,5 +1,7 @@
 # Product Overview
 
+[Documentation Home](../README.md) › [Index](../INDEX.md) › Product › Product Overview
+
 | Field | Value |
 |---|---|
 | **Title** | AFMS Product Overview |
@@ -67,7 +69,7 @@ AFMS is built on **Frappe Framework v16** and **ERPNext v16**. It extends ERPNex
 
 ## 4. Design principles
 
-From [docs/v1/fms.md §2](../v1/fms.md). These principles govern every feature decision.
+From [docs/v1/fms.md §2](../../v1/fms.md). These principles govern every feature decision.
 
 | ID | Principle | Key implication |
 |---|---|---|
@@ -100,7 +102,7 @@ Mode B is designed for stations with a pump controller (FCC) and a PDQ/POS app o
 
 **Mode B is Proposed** — not built. It depends on decisions D53–D62 being confirmed by the owner.
 
-See [docs/v1/fms-nonfuel.md §4](../v1/fms-nonfuel.md) for the full two-mode design.
+See [docs/v1/fms-nonfuel.md §4](../../v1/fms-nonfuel.md) for the full two-mode design.
 
 ---
 
@@ -137,6 +139,7 @@ The minimum viable product covers:
 
 | | |
 |---|---|
+| **Previous** | [Known Gaps](../01-project/known-gaps.md) |
 | **Next** | [Scope and Roadmap](scope-and-roadmap.md) |
 | **Home** | [Documentation Home](../README.md) |
 | **Related** | [Forecourt Operations](../03-domain/forecourt-operations.md) · [Glossary](glossary.md) |

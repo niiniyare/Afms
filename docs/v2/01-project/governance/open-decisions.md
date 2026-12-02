@@ -1,5 +1,7 @@
 # Open Decisions
 
+[Documentation Home](../../README.md) › [Index](../../INDEX.md) › Project › Open Decisions
+
 | Field | Value |
 |---|---|
 | **Title** | AFMS Open Decisions |
@@ -78,7 +80,7 @@ The account used for cashier shortages must accept party type *Employee*. The ex
 
 ## 2. UX decisions (open)
 
-The following questions from [docs/v1/ui-ux-design-guide.md](../../v1/ui-ux-design-guide.md) §25.2 require owner decisions before the related UI work can proceed. These are listed as Q-01 through Q-18 in that document.
+The following questions from [docs/v1/ui-ux-design-guide.md](../../../v1/ui-ux-design-guide.md) §25.2 require owner decisions before the related UI work can proceed. These are listed as Q-01 through Q-18 in that document.
 
 | Question | Topic | Blocking |
 |---|---|---|
@@ -99,15 +101,15 @@ The following questions from [docs/v1/ui-ux-design-guide.md](../../v1/ui-ux-desi
 | Q-18 | Station comparison report: stations as columns or rows | SAL-06 report |
 | UX-23 | Status colour scheme | DEFERRED — add review task after workspace redesign |
 
-For the full question text and options, see [docs/v1/ui-ux-design-guide.md](../../v1/ui-ux-design-guide.md) §25.2.
+For the full question text and options, see [docs/v1/ui-ux-design-guide.md](../../../v1/ui-ux-design-guide.md) §25.2.
 
 ---
 
 ## 3. Non-fuel proposals (pending formal acceptance)
 
-[docs/v1/fms-nonfuel.md](../../v1/fms-nonfuel.md) is a comprehensive design proposal (v0.2, 2026-11-06) for non-fuel sales, dry stock management, services (car wash, tyre work), LPG and Mode B transaction-based operations.
+[docs/v1/fms-nonfuel.md](../../../v1/fms-nonfuel.md) is a comprehensive design proposal (v0.2, 2026-11-06) for non-fuel sales, dry stock management, services (car wash, tyre work), LPG and Mode B transaction-based operations.
 
-**D37** (dry stock count model) and **D39** (service job auto-fill) have been confirmed. The remaining 24 decisions (D38–D62) are all PROPOSED and not formally accepted.
+**D37** (dry stock count model), **D39** (service job auto-fill), **D51** (Dry Stock Ledger Entry) and **D52** (Station Stock Location) were confirmed on 2026-11-06 ([docs/v1/decisions.md](../../../v1/decisions.md)). The other 22 decisions in D38–D62 are PROPOSED and not formally accepted.
 
 **To formally accept the non-fuel proposal:** the owner must review fms-nonfuel.md and sign off on the following decision groups:
 
@@ -115,7 +117,7 @@ For the full question text and options, see [docs/v1/ui-ux-design-guide.md](../.
 |---|---|---|
 | Dry stock management | D38, D40–D50 | Count classes, frequencies, tolerances, blind count, back-dating protection |
 | Service jobs (Mode A) | D53 | Capture mode per stream per station |
-| Station Stock Locations | — (D52 decided) | Built tasks (FMS-Q) |
+| Station Stock Locations | — (D52 decided 2026-11-06) | Not built; task FMS-S02 is proposed |
 | Mode B (transaction-based) | D53–D62 | PDQ/POS app, FCC Transaction, offline queue, fiscal per sale |
 | LPG cylinder exchange | D56 (from §12) | Deposit model, empty return flow |
 | Services module | D53–D54 | Full Forecourt Services module (car wash, tyre) |
@@ -124,10 +126,10 @@ Until formally accepted, **no FMS-Q series tasks start.**
 
 ---
 
-[← Decision Register](decision-register.md)
 
 | | |
 |---|---|
 | **Previous** | [Decision Register](decision-register.md) |
+| **Next** | [Implementation Status](../implementation-status.md) |
 | **Parent** | [Project Overview](../project-overview.md) |
 | **Home** | [Documentation Home](../../README.md) |

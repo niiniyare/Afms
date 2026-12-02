@@ -1,5 +1,7 @@
 # Business Rules and Architecture Constraints
 
+[Documentation Home](../README.md) › [Index](../INDEX.md) › Domain › Business Rules and Architecture Constraints
+
 | Field | Value |
 |---|---|
 | **Title** | Business Rules and Architecture Constraints |
@@ -107,7 +109,7 @@ These rules define the product behaviour. They are owned by the owner and enforc
 
 ## 3. Fraud controls
 
-From [docs/v1/fms.md §9](../v1/fms.md):
+From [docs/v1/fms.md §9](../../v1/fms.md):
 
 | Fraud type | Control |
 |---|---|
@@ -124,5 +126,6 @@ From [docs/v1/fms.md §9](../v1/fms.md):
 | | |
 |---|---|
 | **Previous** | [Cashier and Financial](cashier-and-financial.md) |
+| **Next** | [Architecture Overview](../04-architecture/architecture-overview.md) |
 | **Home** | [Documentation Home](../README.md) |
-| **Related** | [Architecture Overview](../04-architecture/architecture-overview.md) · [Error Codes](../14-reference/error-codes.md) |
+| **Related** | [Architecture Overview](../04-architecture/architecture-overview.md) · [Error Codes](../12-reference/error-codes.md) |

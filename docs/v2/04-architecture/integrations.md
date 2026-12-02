@@ -1,5 +1,7 @@
 # Integrations
 
+[Documentation Home](../README.md) › [Index](../INDEX.md) › Architecture › Integrations
+
 | Field | Value |
 |---|---|
 | **Title** | Integrations |

@@ -1,5 +1,7 @@
 # CI/CD Guide
 
+[Documentation Home](../README.md) › [Index](../INDEX.md) › CI/CD › CI/CD Guide
+
 | Field | Value |
 |---|---|
 | **Title** | CI/CD Guide |
@@ -189,5 +191,6 @@ bench --site fms.example.com backup --with-files --compress
 | | |
 |---|---|
 | **Previous** | [Agent Testing Guide](../07-quality-assurance/agent-testing-guide.md) |
+| **Next** | [Getting Started](../09-user-guides/getting-started.md) |
 | **Home** | [Documentation Home](../README.md) |
 | **Related** | [Testing Strategy](../07-quality-assurance/testing-strategy.md) · [Operations Runbooks](../11-operations/runbooks.md) |

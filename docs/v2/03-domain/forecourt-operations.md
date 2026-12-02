@@ -1,5 +1,7 @@
 # Forecourt Operations
 
+[Documentation Home](../README.md) › [Index](../INDEX.md) › Domain › Forecourt Operations
+
 | Field | Value |
 |---|---|
 | **Title** | Forecourt Operations Domain |
@@ -132,12 +134,13 @@ After submission, the shift and all its generated documents are **immutable**. C
 | Closed shift edited | ERPNext documents refuse cancellation unless `frappe.flags.fms_correction` is set by correction code |
 | Duplicate mobile money reference | FMS-S114 blocks the shift if the same payment reference appears twice |
 
-For the full gate list, see [Shift Operations](shift-operations.md) and [Error Codes](../14-reference/error-codes.md).
+For the full gate list, see [Shift Operations](shift-operations.md) and [Error Codes](../12-reference/error-codes.md).
 
 ---
 
 | | |
 |---|---|
+| **Previous** | [Glossary](../02-product/glossary.md) |
 | **Next** | [Wetstock Management](wetstock-management.md) |
 | **Home** | [Documentation Home](../README.md) |
 | **Related** | [Shift Operations](shift-operations.md) · [Business Rules](business-rules.md) |

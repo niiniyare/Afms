@@ -2,7 +2,7 @@
 
 **Version:** 1.3 (documentation review: names aligned with the catalogue, error code ranges, shift status model, proposed decisions D16–D36)
 **Date:** 2026-10-20
-**Companion documents:** [catalogue.md](catalogue.md) (DocTypes and fields, authoritative for names) · [../TASKS.md](../TASKS.md) (build order and progress) · [../CLAUDE.md](../CLAUDE.md) (rules for developers and agents)
+**Companion documents:** [catalogue.md](catalogue.md) (DocTypes and fields, authoritative for names) · [../../TASKS.md](../../TASKS.md) (build order and progress) · [../../CLAUDE.md](../../CLAUDE.md) (rules for developers and agents)
 **Platform:** Frappe Framework v16, ERPNext v16 (HRMS v16 optional)
 **Audience:** owner, developers, implementers, accountants
 **Status:** in build. Phases 0–3 core (sections A–J of TASKS.md) are implemented; decisions D16–D36 remain Proposed until owner sign-off.

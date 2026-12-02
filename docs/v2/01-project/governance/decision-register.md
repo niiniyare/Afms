@@ -1,5 +1,7 @@
 # Decision Register
 
+[Documentation Home](../../README.md) › [Index](../../INDEX.md) › Project › Decision Register
+
 | Field | Value |
 |---|---|
 | **Title** | AFMS Decision Register |
@@ -45,7 +47,7 @@ This is the **single authoritative register** for all AFMS architecture, product
 | ID | Topic | Status | Date | Decision Summary | Blocking | Source |
 |---|---|---|---|---|---|---|
 | Q-11 | Shift close roles and write-off authority | **DECIDED** | 2026-11-06 | **Who can close a shift:** Supervisor, Station Manager, Assistant Station Manager, Forecourt Director. **Who can approve write-offs:** Station Manager and Forecourt Director only. Supervisors and ASMs cannot approve a write-off; shift stays Pending Approval until a manager or director approves. Write-off approval for ASM: default No until confirmed. | — | v1/decisions.md; TASKS.md |
-| Q-12 | Shop and dry-stock sales outside MVP shift totals | **DECIDED** | 2026-12-01 | The Forecourt Shift does not pull POS item sales. `_pull_pos_items` only removes POS rows an earlier version pulled in; item rows typed by hand are kept, but a draft shift refuses fuel and stock items in them (FMS-S126); non-stock service rows stay allowed and existing rows are never deleted. No F09 setting is added. | — | v1/decisions.md |
+| Q-12 | Shop and dry-stock sales outside MVP shift totals | **DECIDED** | 2026-12-01 | Decided behaviour: the Forecourt Shift does not pull POS item sales. `_pull_pos_items` only removes POS rows an earlier version pulled in; item rows typed by hand are kept, but a draft shift refuses fuel and stock items in them (FMS-S126); non-stock service rows stay allowed and existing rows are never deleted. No F09 setting is added. **Implementation:** in code on `main` @ `9f9ff55` (POS rows no longer pulled; FMS-S126 guard added); not yet verified by UAT ([Known Gaps](../known-gaps.md) G-03). | — | v1/decisions.md |
 
 ---
 
@@ -62,29 +64,43 @@ This is the **single authoritative register** for all AFMS architecture, product
 
 ## 4. Non-fuel decisions (D37–D62)
 
-Decisions D38–D62 come from [docs/v1/fms-nonfuel.md](../../v1/fms-nonfuel.md) §22. All are **PROPOSED** — meaning they are designed and documented but not formally accepted by the owner. No implementation tasks start until the owner formally accepts them.
+Decisions D37–D62 come from [docs/v1/fms-nonfuel.md](../../../v1/fms-nonfuel.md) §22, where they are all listed as Proposed (v0.2 draft, 2026-11-06).
 
-D37 and D39 have been confirmed (see section 1 above). The remaining decisions in the D38–D62 range are listed below by category.
+The owner later confirmed **D37, D39, D51 and D52** on 2026-11-06 ([docs/v1/decisions.md](../../../v1/decisions.md), decisions log; also TASKS.md section S). Those four are DECIDED (see section 1 above). In the fms-nonfuel.md table, D37, D51 and D52 are marked as superseded by those records. D39 there is a different topic (*Services as a separate module*); the table now notes that the dated D39 is *Service Job auto-fill*. The rest of the range is listed below and remains **PROPOSED**: designed and documented, not formally accepted. Confirmed decisions are not yet built, and non-fuel work is parked by Q-12.
 
 | ID range | Topic | Status | Source |
 |---|---|---|---|
-| D38 | Shop warehouse per station (Mode A) | PROPOSED | v1/fms-nonfuel.md §14.4 |
-| D40–D44 | Dry stock count policies, classes, tolerances, blind count, item assignment | PROPOSED | v1/fms-nonfuel.md §7 |
-| D45 | Non-fuel price change effective date | PROPOSED | v1/fms-nonfuel.md §7.14 |
-| D46–D48 | Handover counts, full stock takes, spot audits | PROPOSED | v1/fms-nonfuel.md §7.11, 7.16 |
-| D49–D50 | Back-dating protection for non-fuel documents | PROPOSED | v1/fms-nonfuel.md §10.8 |
+| D38 | Cashier assignment for counts | PROPOSED | v1/fms-nonfuel.md §22 |
+| D40 | Error range for dry stock and services (FMS-D7xx) | PROPOSED | v1/fms-nonfuel.md §22 |
+| D41 | Differences on counted items (no tolerance) | PROPOSED | v1/fms-nonfuel.md §22 |
+| D42 | POS handling (Mode A) | PROPOSED | v1/fms-nonfuel.md §22 |
+| D43 | Count policy | PROPOSED | v1/fms-nonfuel.md §22 |
+| D44 | Blind count | PROPOSED | v1/fms-nonfuel.md §22 |
+| D45 | Non-fuel price changes | PROPOSED | v1/fms-nonfuel.md §22 |
+| D46 | Service ticket numbers | PROPOSED | v1/fms-nonfuel.md §22 |
+| D47 | Service consumption | PROPOSED | v1/fms-nonfuel.md §22 |
+| D48 | LPG cylinders | PROPOSED | v1/fms-nonfuel.md §22 |
+| D49 | Stock adjustments (Stock Entry types and Stock Adjustment Reason) | PROPOSED | v1/fms-nonfuel.md §22 |
+| D50 | Closed windows (block stock documents dated inside a closed shift window) | PROPOSED | v1/fms-nonfuel.md §22 |
 | D53 | Capture mode per station per stream (fuel/dry stock/services) | PROPOSED | v1/fms-nonfuel.md §4.2 |
 | D54 | Use Sales Invoice with is_pos rather than POS Invoice for Mode B | PROPOSED | v1/fms-nonfuel.md §11.5 |
-| D55–D62 | Mode B: FCC Transaction, PDQ/POS app, offline queue, service job payment, daily count, cash balance, fiscal, correction model | PROPOSED | v1/fms-nonfuel.md §11 |
+| D55 | Device API (FMS endpoints only, idempotent by client transaction id) | PROPOSED | v1/fms-nonfuel.md §22 |
+| D56 | Controller transactions (*FCC Transaction* paid exactly once) | PROPOSED | v1/fms-nonfuel.md §22 |
+| D57 | Offline sales | PROPOSED | v1/fms-nonfuel.md §22 |
+| D58 | Dry stock count in Mode B | PROPOSED | v1/fms-nonfuel.md §22 |
+| D59 | Services in Mode B | PROPOSED | v1/fms-nonfuel.md §22 |
+| D60 | Fiscal receipt timing | PROPOSED | v1/fms-nonfuel.md §22 |
+| D61 | Device registry (*Forecourt Device*) | PROPOSED | v1/fms-nonfuel.md §22 |
+| D62 | Mixed credit and paid baskets | PROPOSED | v1/fms-nonfuel.md §22 |
 
-For the full text of each proposed decision, see [docs/v1/fms-nonfuel.md](../../v1/fms-nonfuel.md) §22.
+For the full text of each proposed decision, see [docs/v1/fms-nonfuel.md](../../../v1/fms-nonfuel.md) §22.
 
 ---
 
-[← Project Overview](../project-overview.md) | [Open Decisions →](open-decisions.md)
 
 | | |
 |---|---|
+| **Previous** | [Project Overview](../project-overview.md) |
 | **Next** | [Open Decisions](open-decisions.md) |
 | **Parent** | [Project](../project-overview.md) |
 | **Home** | [Documentation Home](../../README.md) |

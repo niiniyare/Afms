@@ -1,5 +1,7 @@
 # Documentation Guide
 
+[Documentation Home](README.md) › [Index](INDEX.md) › Documentation Guide
+
 **How to read, navigate and contribute to AFMS Version 2 documentation.**
 
 ---
@@ -20,14 +22,14 @@
 | | Version 1 | Version 2 |
 |---|---|---|
 | Location | `docs/v1/` | `docs/v2/` |
-| Purpose | Historical documentation baseline | Current authoritative documentation |
-| Audience | Historical reference only | All audiences |
-| Status | Preserved, read-only | Actively maintained |
-| Updates | No new content | All new documentation goes here |
+| Purpose | Detailed source specifications named in `CLAUDE.md` | Structured, audience-oriented layer over the specifications |
+| Audience | Developers, owner, reviewers needing full detail | All audiences |
+| Status | Maintained; not rewritten or restructured | Actively maintained |
+| Updates | Decision and specification changes, as `CLAUDE.md` requires | New audience-oriented pages and summaries |
 
-**Version 1** contains the original documentation files (`fms.md`, `catalogue.md`, `decisions.md`, etc.) exactly as they were before this restructuring. They remain valuable because they contain detailed specifications that have not yet been fully migrated to version 2 format. Many v2 documents link to v1 for detailed reference.
+**Version 1** contains the original documentation files (`fms.md`, `catalogue.md`, `decisions.md`, etc.), moved to `docs/v1/` in commit `f912e30`. They are the detailed specifications: `CLAUDE.md` names the design guide as authoritative for behaviour and the catalogue as authoritative for names, and both are still updated when a decision changes. They are not restructured or rewritten as part of v2. Many v2 documents link to v1 for detail.
 
-**Version 2** is the structured, audience-oriented documentation system. It is authoritative for content that has been verified and organised. Where v2 says "see `docs/v1/file.md` for details", that link is deliberate — the v1 source is more detailed than the v2 summary.
+**Version 2** is the structured, audience-oriented documentation system. If a v2 summary disagrees with its v1 source, the v1 source wins until the owner decides otherwise; record the difference in [Known Gaps](01-project/known-gaps.md). Where v2 says "see `docs/v1/file.md` for details", that link is deliberate — the v1 source is more detailed than the v2 summary.
 
 ---
 
@@ -47,8 +49,10 @@
 | CI/CD pipeline | [08-ci-cd/ci-cd-guide.md](08-ci-cd/ci-cd-guide.md) |
 | Station manager / supervisor | [09-user-guides/getting-started.md](09-user-guides/getting-started.md) |
 | Cashier / attendant | [09-user-guides/cashier-guide.md](09-user-guides/cashier-guide.md) |
+| Accountant | [09-user-guides/accountant-guide.md](09-user-guides/accountant-guide.md) |
+| Tutorial or blog author | [13-tutorials/README.md](13-tutorials/README.md) |
 | System administrator | [10-administration/setup-guide.md](10-administration/setup-guide.md) |
-| Operations / DevOps | [11-operations/deployment-guide.md](11-operations/deployment-guide.md) |
+| Operations / DevOps | [04-architecture/deployment.md](04-architecture/deployment.md) → [11-operations/runbooks.md](11-operations/runbooks.md) |
 
 ### By topic
 
@@ -60,12 +64,12 @@
 | DocType names and fields | [05-functional-specifications/doctype-catalogue.md](05-functional-specifications/doctype-catalogue.md) + [../v1/catalogue.md](../v1/catalogue.md) |
 | All decisions (open and decided) | [01-project/governance/decision-register.md](01-project/governance/decision-register.md) |
 | Decisions requiring sign-off | [01-project/governance/open-decisions.md](01-project/governance/open-decisions.md) |
-| Error codes | [14-reference/error-codes.md](14-reference/error-codes.md) |
+| Error codes | [12-reference/error-codes.md](12-reference/error-codes.md) |
 | Tank reconciliation formula | [03-domain/wetstock-management.md](03-domain/wetstock-management.md) |
 | Shift close process | [03-domain/shift-operations.md](03-domain/shift-operations.md) |
 | Cashier expected/accounted formula | [03-domain/cashier-and-financial.md](03-domain/cashier-and-financial.md) |
 | Running tests | [06-engineering/development-setup.md](06-engineering/development-setup.md) |
-| Known code gaps | [15-project-tracking/known-gaps.md](15-project-tracking/known-gaps.md) |
+| Known code gaps | [01-project/known-gaps.md](01-project/known-gaps.md) |
 | Glossary / terminology | [02-product/glossary.md](02-product/glossary.md) |
 
 ---
@@ -115,7 +119,7 @@ Do not invent owners, approval dates, or review dates. Leave fields blank or wri
 
 All architecture, product and UX decisions are recorded in the [Decision Register](01-project/governance/decision-register.md). Decisions requiring owner sign-off are summarised in [Open Decisions](01-project/governance/open-decisions.md).
 
-The decision register is the **single authoritative source** for decisions. Documents in `docs/v1/` contain older decision tables that may be incomplete or not updated — the v2 register supersedes them.
+The decision register is the v2 summary of decisions. Decisions are also recorded in [docs/v1/decisions.md](../v1/decisions.md) and design guide §19 ([docs/v1/fms.md](../v1/fms.md#19-open-decisions)), which `CLAUDE.md` names as the place where Proposed decisions live. When they differ, report the difference in [Known Gaps](01-project/known-gaps.md) and ask the owner; do not resolve it by choosing one.
 
 When a decision is made:
 1. Update the decision register with status, date and decision summary.
@@ -127,7 +131,7 @@ When a decision is made:
 ## 6. How to propose documentation changes
 
 1. Create a branch: `docs/update-short-description`
-2. Make changes in `docs/v2/` only. Do not edit `docs/v1/`.
+2. Make audience-oriented changes in `docs/v2/`. Edit `docs/v1/` only where `CLAUDE.md` requires it (for example a new error code in the design guide catalogue, or a name change in the catalogue), and never restructure or delete v1 files.
 3. If a decision changes, update the decision register first.
 4. Update the document's version number and Last Reviewed date.
 5. Open a pull request. The description must state: what changed, why, and what decisions or requirements are affected.
@@ -137,4 +141,8 @@ Do not update documentation to reflect unbuilt or unconfirmed features without m
 
 ---
 
-[← Documentation Home](README.md)
+| | |
+|---|---|
+| **Previous** | [AFMS Documentation Index — Version 2](INDEX.md) |
+| **Next** | [Documentation Standards](DOCUMENTATION-STANDARDS.md) |
+| **Home** | [Documentation Home](README.md) |

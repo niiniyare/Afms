@@ -1,5 +1,7 @@
 # Documentation Standards
 
+[Documentation Home](README.md) › [Index](INDEX.md) › Documentation Standards
+
 **Standards for contributors to AFMS Version 2 documentation.**
 
 ---
@@ -261,4 +263,8 @@ A documentation system that contains fabricated facts is worse than no documenta
 
 ---
 
-[← Documentation Home](README.md)
+| | |
+|---|---|
+| **Previous** | [Documentation Guide](DOCUMENTATION-GUIDE.md) |
+| **Next** | [Project Overview](01-project/project-overview.md) |
+| **Home** | [Documentation Home](README.md) |

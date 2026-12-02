@@ -1,5 +1,7 @@
 # Outputs and Listings
 
+[Documentation Home](../README.md) › [Index](../INDEX.md) › Functional Specifications › Outputs and Listings
+
 | Field | Value |
 |---|---|
 | **Title** | Outputs and Listings |
@@ -233,4 +235,4 @@ For the complete per-output specification, see `docs/v1/reporting-catalogue.md`.
 | **Previous** | [DocType Catalogue](doctype-catalogue.md) |
 | **Next** | [Workflows](workflows.md) |
 | **Home** | [Documentation Home](../README.md) |
-| **Related** | [docs/v1/reporting-catalogue.md](../v1/reporting-catalogue.md) |
+| **Related** | [docs/v1/reporting-catalogue.md](../../v1/reporting-catalogue.md) |

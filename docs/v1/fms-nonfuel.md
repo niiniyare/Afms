@@ -1587,9 +1587,9 @@ D37 to D62 follow D1 to D36 of fms.md. All are **Proposed** unless noted. Confir
 
 | # | Status | Decision | Proposed default | Alternative |
 |---|---|---|---|---|
-| D37 | Owner direction (2026-11-06), to confirm | Dry stock recorded by count (Mode A): sold quantity is book balance (opening plus receipts less posted outflows) minus the declared in-hand quantity | As section 7 | Typed sales per line |
+| D37 | Owner direction (2026-11-06), to confirm; **superseded: DECIDED 2026-11-06**, see [decisions.md D37](decisions.md#d37--dry-stock-count-model) | Dry stock recorded by count (Mode A): sold quantity is book balance (opening plus receipts less posted outflows) minus the declared in-hand quantity | As section 7 | Typed sales per line |
 | D38 | Proposed | Cashier assignment for counts | Roster by item, group, warehouse or default shop cashier, with a line override | Per-line cashier only |
-| D39 | Proposed | Services as a separate module | *Forecourt Services* with *Service Job*, pulled by time window at close (Mode A) or paid at the sale (Mode B). Submitting a job posts no accounting. | Typed service lines on the shift; or jobs that post at submit |
+| D39 | Proposed. **Note:** [decisions.md D39](decisions.md#d39--service-job-auto-fill) records a different topic under this number, *Service Job auto-fill*, DECIDED 2026-11-06 (services use a Service Job DocType). This row is the original proposal; its acceptance as a whole is not recorded there | Services as a separate module | *Forecourt Services* with *Service Job*, pulled by time window at close (Mode A) or paid at the sale (Mode B). Submitting a job posts no accounting. | Typed service lines on the shift; or jobs that post at submit |
 | D40 | Proposed | Error range for dry stock and services | FMS-D7xx | Reuse existing ranges |
 | D41 | Proposed | Differences on counted items | No tolerance: any missing unit is a sale (A) or unreceipted (B). The cashier settles it in money, with write-off by resolution line. | A tolerance in units per item class |
 | D42 | Proposed | POS handling (Mode A) | POS-paid sales excluded from expected and accounted. POS cash deducted from counted cash. | Include POS in both sides |
@@ -1601,8 +1601,8 @@ D37 to D62 follow D1 to D36 of fms.md. All are **Proposed** unless noted. Confir
 | D48 | Proposed | LPG cylinders | Full and Empty items. Exchange sales equal the lower of fulls sold and empties received, the rest sold outright. Valuation and deposit treatment confirmed with the accountant. | Typed exchange counts |
 | D49 | Proposed | Stock adjustments | Stock Entry types *Dry Stock Adjustment* and *Service Consumption*, and a *Stock Adjustment Reason* master | Reuse Own Use Purpose |
 | D50 | Proposed | Closed windows | Block stock documents dated inside a closed shift window for counted items (D718); late device sales go through a Shift Correction | Allow with reposting |
-| D51 | Proposed | Ledger | *Dry Stock Ledger Entry* as the fifth FMS ledger | Fold into the Sales Ledger |
-| D52 | Proposed | Station stock locations | Several warehouses per station by purpose, one default | Single `shop_warehouse` |
+| D51 | Proposed; **superseded: DECIDED 2026-11-06**, see [decisions.md D51](decisions.md#d51--fifth-fms-ledger) | Ledger | *Dry Stock Ledger Entry* as the fifth FMS ledger | Fold into the Sales Ledger |
+| D52 | Proposed; **superseded: DECIDED 2026-11-06**, see [decisions.md D52](decisions.md#d52--station-stock-location) | Station stock locations | Several warehouses per station by purpose, one default | Single `shop_warehouse` |
 | D53 | Proposed | Operating modes | Two capture modes, set **per station and per stream** (fuel, dry stock, services), overriding the company `sales_posting_mode`; changes take effect from the next shift | One mode per company |
 | D54 | Proposed | Mode B sale document | One **Sales Invoice with `is_pos`** (or a credit Sales Invoice or Delivery Note) per basket, submitted at the sale | POS Invoice with consolidation |
 | D55 | Proposed | Device API | FMS endpoints only (`forecourt.api.v1`), idempotent by `client_txn_id`, prices and accounts decided by the server | Direct ERPNext REST from the app |

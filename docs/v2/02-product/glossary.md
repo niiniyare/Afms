@@ -1,5 +1,7 @@
 # Glossary
 
+[Documentation Home](../README.md) › [Index](../INDEX.md) › Product › Glossary
+
 | Field | Value |
 |---|---|
 | **Title** | AFMS Glossary |
@@ -57,7 +59,7 @@ Canonical AFMS terminology. Where a term has both a domain meaning and an ERPNex
 
 **Drift.** The difference between E-cash and E-vol (or M-vol) readings on the same nozzle for the same period. Drift above a tolerance requires a reason before the shift can close. Computed by `calc/drift.py`.
 
-**Dry Stock.** Non-fuel items held in the station shop or bay: lubricants, spare parts, LPG cylinders, merchandise. Managed by counting rather than metering. **Proposed** — see [docs/v1/fms-nonfuel.md](../v1/fms-nonfuel.md).
+**Dry Stock.** Non-fuel items held in the station shop or bay: lubricants, spare parts, LPG cylinders, merchandise. Managed by counting rather than metering. **Proposed** — see [docs/v1/fms-nonfuel.md](../../v1/fms-nonfuel.md).
 
 ---
 
@@ -179,9 +181,10 @@ Canonical AFMS terminology. Where a term has both a domain meaning and an ERPNex
 
 ---
 
-[← Product Overview](product-overview.md) | [Scope and Roadmap →](scope-and-roadmap.md)
 
 | | |
 |---|---|
+| **Previous** | [Scope and Roadmap](scope-and-roadmap.md) |
+| **Next** | [Forecourt Operations](../03-domain/forecourt-operations.md) |
 | **Home** | [Documentation Home](../README.md) |
 | **Related** | [Business Rules](../03-domain/business-rules.md) |

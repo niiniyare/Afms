@@ -1,5 +1,7 @@
 # Development Setup
 
+[Documentation Home](../README.md) › [Index](../INDEX.md) › Engineering › Development Setup
+
 | Field | Value |
 |---|---|
 | **Title** | Development Setup |
@@ -174,6 +176,7 @@ For detailed upgrade procedures and production deployment, see [Operations Runbo
 
 | | |
 |---|---|
+| **Previous** | [Workflows](../05-functional-specifications/workflows.md) |
 | **Next** | [Repository Structure](repository-structure.md) |
 | **Home** | [Documentation Home](../README.md) |
 | **Related** | [Coding Standards](coding-standards.md) · [Operations Runbooks](../11-operations/runbooks.md) |
