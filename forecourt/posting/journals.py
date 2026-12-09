@@ -5,6 +5,8 @@ from __future__ import annotations
 import frappe
 from frappe.utils import flt, get_datetime
 
+from forecourt.posting.utils import till_account as _till_account_util
+
 
 def post_expense_and_difference_je(shift) -> str:
 	"""Post one Journal Entry per shift for expenses and cashier differences.
@@ -143,12 +145,9 @@ def post_expense_and_difference_je(shift) -> str:
 
 
 def _till_account(shift) -> str:
+	"""Thin wrapper: accepts a shift, returns "" (not None) when no till account is configured."""
 	station = frappe.get_cached_doc("Station", shift.station)
-	company_currency = frappe.db.get_value("Company", shift.company, "default_currency") or ""
-	for row in station.till_accounts:
-		if not row.currency or row.currency == company_currency:
-			return row.account
-	return station.till_accounts[0].account if station.till_accounts else ""
+	return _till_account_util(station, shift.company) or ""
 
 
 def _expense_account(expense_type: str | None, company: str) -> str | None:

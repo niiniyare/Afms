@@ -15,6 +15,7 @@ from frappe import _
 from frappe.utils import cint, flt
 
 from forecourt.errors import FMS_S125, FMSValidationError
+from forecourt.posting.utils import till_account as _till_account
 
 _OPEN_STATUSES = ("Open", "Counting")
 
@@ -203,11 +204,3 @@ def create_service_invoice(
 	si.insert()
 	si.submit()
 	return {"name": si.name, "total": total}
-
-
-def _till_account(station, company: str) -> str | None:
-	currency = frappe.db.get_value("Company", company, "default_currency") or ""
-	for row in station.till_accounts:
-		if not row.currency or row.currency == currency:
-			return row.account
-	return station.till_accounts[0].account if station.till_accounts else None

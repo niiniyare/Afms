@@ -5,6 +5,8 @@ from __future__ import annotations
 import frappe
 from frappe.utils import flt, get_datetime
 
+from forecourt.posting.utils import till_account as _till_account
+
 
 def post_stock_reconciliations(shift) -> list[str]:
 	"""Post one Stock Reconciliation per tank with a closing dip.
@@ -193,14 +195,6 @@ def post_float_returns(shift) -> list[str]:
 
 
 # ── private helpers ──────────────────────────────────────────────────────────
-
-
-def _till_account(station, company: str) -> str | None:
-	company_currency = frappe.db.get_value("Company", company, "default_currency") or ""
-	for row in station.till_accounts:
-		if not row.currency or row.currency == company_currency:
-			return row.account
-	return station.till_accounts[0].account if station.till_accounts else None
 
 
 def _reconciliation_valuation_rate(

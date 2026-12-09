@@ -5,6 +5,8 @@ from __future__ import annotations
 import frappe
 from frappe.utils import flt, get_datetime
 
+from forecourt.posting.utils import till_account as _till_account
+
 
 def post_payment_entries(shift, walkin_invoice: str, credit_invoices: list[str]) -> list[str]:
 	"""Post all Payment Entries for the shift.
@@ -51,15 +53,6 @@ def post_payment_entries(shift, walkin_invoice: str, credit_invoices: list[str])
 
 
 # ── private helpers ──────────────────────────────────────────────────────────
-
-
-def _till_account(station, company: str) -> str | None:
-	"""Return the base-currency till account for the station."""
-	company_currency = frappe.db.get_value("Company", company, "default_currency") or ""
-	for row in station.till_accounts:
-		if not row.currency or row.currency == company_currency:
-			return row.account
-	return station.till_accounts[0].account if station.till_accounts else None
 
 
 def _clearing_account(mode_of_payment: str, company: str) -> str | None:

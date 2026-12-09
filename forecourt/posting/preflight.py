@@ -12,6 +12,7 @@ from frappe.utils import flt
 
 from forecourt import errors
 from forecourt.errors import FMSValidationError
+from forecourt.posting.utils import till_account as _till_account
 
 _POSTED_DOCTYPES = ("Sales Invoice", "Payment Entry", "Journal Entry", "Stock Reconciliation")
 
@@ -41,14 +42,6 @@ def _warn_without_perpetual_inventory(shift) -> None:
 		indicator="orange",
 		alert=True,
 	)
-
-
-def _till_account(station, company: str) -> str | None:
-	currency = frappe.db.get_value("Company", company, "default_currency") or ""
-	for row in station.till_accounts:
-		if not row.currency or row.currency == currency:
-			return row.account
-	return station.till_accounts[0].account if station.till_accounts else None
 
 
 def _check_not_already_posted(shift) -> None:
