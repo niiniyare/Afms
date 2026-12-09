@@ -1406,6 +1406,10 @@ class ForecourtShift(Document):
 			if row.tank:
 				tank_sales[row.tank] += flt(row.net_volume_l)
 
+		settings = frappe.get_cached_doc("Forecourt Company Settings", self.company)
+		tol_pct = flt(getattr(settings, "tank_tolerance_pct", 0.5) or 0.5, 4)
+		tol_l = flt(getattr(settings, "tank_tolerance_l", 20.0) or 20.0, 3)
+
 		for row in self.tank_dips:
 			row.sales_l = flt(tank_sales.get(row.tank, 0.0), 3)
 
@@ -1422,7 +1426,9 @@ class ForecourtShift(Document):
 			if rec.variance is not None:
 				row.variance_l = flt(rec.variance, 3)
 				row.variance_pct = flt(rec.variance_pct or 0.0, 4)
-				in_tol = calc_reconciliation.within_tolerance(rec.variance, flt(row.sales_l))
+				in_tol = calc_reconciliation.within_tolerance(
+					rec.variance, flt(row.sales_l), tol_pct=tol_pct, tol_l=tol_l
+				)
 				row.within_tolerance = int(in_tol)
 				row.needs_approval = int(not in_tol)
 			# Set flag server-side so it is consistent after save/reload (BUG-05)

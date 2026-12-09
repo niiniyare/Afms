@@ -5,6 +5,7 @@ from __future__ import annotations
 import frappe
 from frappe.utils import flt, get_datetime
 
+from forecourt.calc import reconciliation as calc_reconciliation
 from forecourt.posting.utils import till_account as _till_account
 
 
@@ -32,7 +33,12 @@ def post_stock_reconciliations(shift) -> list[str]:
 			continue
 
 		if mode == "Outside tolerance only":
-			if not _exceeds_tolerance(dip_row, company_settings):
+			if calc_reconciliation.within_tolerance(
+				flt(dip_row.variance_l, 3),
+				flt(dip_row.sales_l, 3),
+				tol_pct=flt(getattr(company_settings, "tank_tolerance_pct", 0.5) or 0.5, 4),
+				tol_l=flt(getattr(company_settings, "tank_tolerance_l", 20.0) or 20.0, 3),
+			):
 				continue
 
 		warehouse = frappe.db.get_value("Fuel Tank", dip_row.tank, "warehouse")
@@ -238,11 +244,3 @@ def _item_valuation_rate(shift, item_code: str) -> float:
 			return flt(row.price, 2)
 	rate = frappe.db.get_value("Item", item_code, "standard_rate") or 0.0
 	return flt(rate, 2)
-
-
-def _exceeds_tolerance(dip_row, company_settings) -> bool:
-	variance_l = flt(dip_row.variance_l, 3)
-	variance_pct = flt(dip_row.variance_pct, 4)
-	tol_l = flt(getattr(company_settings, "tank_tolerance_l", 20.0) or 20.0, 3)
-	tol_pct = flt(getattr(company_settings, "tank_tolerance_pct", 0.5) or 0.5, 4) / 100.0
-	return abs(variance_l) > tol_l or abs(variance_pct) > tol_pct
