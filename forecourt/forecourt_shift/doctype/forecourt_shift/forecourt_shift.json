@@ -5,6 +5,7 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "tab_overview",
   "station",
   "company",
   "col_break_header",
@@ -15,39 +16,13 @@
   "shift_end",
   "section_status",
   "status",
-  "approval_state",
-  "col_break_status",
-  "approved_by_user",
   "previous_shift",
+  "col_break_status",
   "abandoned_by",
   "abandoned_at",
   "abandon_reason",
-  "section_snapshot",
-  "shift_title",
-  "col_break_snap",
-  "dip_entry_mode",
-  "sales_basis",
-  "price_change_mode",
-  "col_break_snap2",
-  "record_elec_cash",
-  "record_elec_meter",
-  "record_man_meter",
-  "tab_overview",
-  "prices",
-  "tab_meters",
-  "meter_readings",
-  "tab_tanks",
-  "tank_dips",
-  "tab_credit",
-  "credit_sales",
-  "tab_shop",
-  "item_sales",
-  "tab_cashiers",
-  "cashiers",
-  "cash_counts",
-  "collections",
-  "tab_review",
-  "resolutions",
+  "section_readiness",
+  "readiness_html",
   "section_totals",
   "total_fuel_volume",
   "total_fuel_amount",
@@ -58,15 +33,54 @@
   "col_break_totals2",
   "total_mobile",
   "total_card",
-  "col_break_totals3",
   "total_cash",
-  "total_expenses",
-  "col_break_totals4",
   "total_difference",
   "total_tank_variance_l",
-  "posting_summary"
+  "section_prices",
+  "prices",
+  "section_snapshot",
+  "shift_title",
+  "col_break_snap",
+  "dip_entry_mode",
+  "sales_basis",
+  "price_change_mode",
+  "col_break_snap2",
+  "record_elec_cash",
+  "record_elec_meter",
+  "record_man_meter",
+  "tab_meters",
+  "meter_readings",
+  "tab_tanks",
+  "tank_dips",
+  "tab_cashiers",
+  "cashiers",
+  "section_cash_counts",
+  "cash_counts",
+  "tab_collections",
+  "collections",
+  "tab_credit",
+  "credit_sales",
+  "section_item_sales",
+  "item_sales",
+  "tab_expenses",
+  "total_expenses",
+  "add_expense",
+  "col_break_expenses",
+  "new_own_use",
+  "tab_review",
+  "resolutions",
+  "tab_approvals",
+  "approval_state",
+  "col_break_approvals",
+  "approved_by_user",
+  "tab_accounting"
  ],
  "fields": [
+  {
+   "fieldname": "tab_overview",
+   "fieldtype": "Tab Break",
+   "label": "Overview"
+  },
   {
    "fieldname": "station",
    "fieldtype": "Link",
@@ -147,32 +161,15 @@
    "description": "Set by the system. Use Reconcile to advance from Open/Counting, then Close Shift when Reconciled."
   },
   {
-   "fieldname": "approval_state",
-   "fieldtype": "Select",
-   "label": "Approval State",
-   "options": "Not Required\nPending Approval\nApproved\nRejected",
-   "default": "Not Required",
-   "read_only": 1,
-   "in_standard_filter": 1,
-   "description": "Write-off approval step. Requires Station Manager or Director. Set by the workflow."
-  },
-  {
-   "fieldname": "col_break_status",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "approved_by_user",
-   "fieldtype": "Link",
-   "label": "Approved By",
-   "options": "User",
-   "read_only": 1
-  },
-  {
    "fieldname": "previous_shift",
    "fieldtype": "Link",
    "label": "Previous Shift",
    "options": "Forecourt Shift",
    "read_only": 1
+  },
+  {
+   "fieldname": "col_break_status",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "abandoned_by",
@@ -200,73 +197,9 @@
    "depends_on": "eval:doc.status=='Abandoned'"
   },
   {
-   "fieldname": "section_snapshot",
-   "fieldtype": "Section Break",
-   "label": "Station Settings Snapshot",
-   "collapsible": 1
-  },
-  {
-   "fieldname": "shift_title",
-   "fieldtype": "Data",
-   "label": "Shift Title",
-   "read_only": 1,
-   "hidden": 1
-  },
-  {
-   "fieldname": "col_break_snap",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "dip_entry_mode",
-   "fieldtype": "Data",
-   "label": "Dip Entry Mode",
-   "read_only": 1,
-   "description": "Snapshot from station settings: Calibration Chart or Direct Litres."
-  },
-  {
-   "fieldname": "sales_basis",
-   "fieldtype": "Data",
-   "label": "Sales Basis",
-   "read_only": 1,
-   "description": "Snapshot from station settings: which meter drives sales — E-Cash, E-Vol, M-Vol, or Highest."
-  },
-  {
-   "fieldname": "price_change_mode",
-   "fieldtype": "Data",
-   "label": "Price Change Mode",
-   "read_only": 1
-  },
-  {
-   "fieldname": "col_break_snap2",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "record_elec_cash",
-   "fieldtype": "Check",
-   "label": "Record Elec Cash",
-   "read_only": 1
-  },
-  {
-   "fieldname": "record_elec_meter",
-   "fieldtype": "Check",
-   "label": "Record Elec Mtr",
-   "read_only": 1
-  },
-  {
-   "fieldname": "record_man_meter",
-   "fieldtype": "Check",
-   "label": "Record Man Mtr",
-   "read_only": 1
-  },
-  {
-   "fieldname": "tab_overview",
-   "fieldtype": "Tab Break",
-   "label": "Overview"
-  },
-  {
    "fieldname": "section_readiness",
    "fieldtype": "Section Break",
-   "label": ""
+   "label": "Close Readiness"
   },
   {
    "fieldname": "readiness_html",
@@ -274,102 +207,9 @@
    "label": "Close Readiness"
   },
   {
-   "fieldname": "prices",
-   "fieldtype": "Table",
-   "label": "Price Segments",
-   "options": "Shift Price",
-   "cannot_add_rows": 1,
-   "cannot_delete_rows": 1
-  },
-  {
-   "fieldname": "tab_meters",
-   "fieldtype": "Tab Break",
-   "label": "Meters"
-  },
-  {
-   "fieldname": "meter_readings",
-   "fieldtype": "Table",
-   "label": "Meter Readings",
-   "options": "Shift Meter Reading",
-   "cannot_add_rows": 1,
-   "cannot_delete_rows": 1
-  },
-  {
-   "fieldname": "tab_tanks",
-   "fieldtype": "Tab Break",
-   "label": "Tanks"
-  },
-  {
-   "fieldname": "tank_dips",
-   "fieldtype": "Table",
-   "label": "Tank Dips",
-   "options": "Shift Tank Dip",
-   "cannot_add_rows": 1,
-   "cannot_delete_rows": 1
-  },
-  {
-   "fieldname": "tab_credit",
-   "fieldtype": "Tab Break",
-   "label": "Credit"
-  },
-  {
-   "fieldname": "credit_sales",
-   "fieldtype": "Table",
-   "label": "Credit Sales",
-   "options": "Shift Credit Sale"
-  },
-  {
-   "fieldname": "tab_shop",
-   "fieldtype": "Tab Break",
-   "label": "Shop"
-  },
-  {
-   "fieldname": "item_sales",
-   "fieldtype": "Table",
-   "label": "Item Sales",
-   "options": "Shift Item Sale"
-  },
-  {
-   "fieldname": "tab_cashiers",
-   "fieldtype": "Tab Break",
-   "label": "Cashiers"
-  },
-  {
-   "fieldname": "cashiers",
-   "fieldtype": "Table",
-   "label": "Cashiers",
-   "options": "Shift Cashier",
-   "cannot_add_rows": 1,
-   "cannot_delete_rows": 1
-  },
-  {
-   "fieldname": "cash_counts",
-   "fieldtype": "Table",
-   "label": "Cash Counts",
-   "options": "Shift Cash Count"
-  },
-  {
-   "fieldname": "collections",
-   "fieldtype": "Table",
-   "label": "Collections",
-   "options": "Shift Collection"
-  },
-  {
-   "fieldname": "tab_review",
-   "fieldtype": "Tab Break",
-   "label": "Review"
-  },
-  {
-   "fieldname": "resolutions",
-   "fieldtype": "Table",
-   "label": "Resolutions",
-   "options": "Shift Resolution"
-  },
-  {
    "fieldname": "section_totals",
    "fieldtype": "Section Break",
-   "label": "Totals",
-   "collapsible": 1
+   "label": "Totals"
   },
   {
    "fieldname": "total_fuel_volume",
@@ -422,24 +262,10 @@
    "read_only": 1
   },
   {
-   "fieldname": "col_break_totals3",
-   "fieldtype": "Column Break"
-  },
-  {
    "fieldname": "total_cash",
    "fieldtype": "Currency",
    "label": "Total Cash",
    "read_only": 1
-  },
-  {
-   "fieldname": "total_expenses",
-   "fieldtype": "Currency",
-   "label": "Total Expenses",
-   "read_only": 1
-  },
-  {
-   "fieldname": "col_break_totals4",
-   "fieldtype": "Column Break"
   },
   {
    "fieldname": "total_difference",
@@ -454,14 +280,274 @@
    "read_only": 1
   },
   {
-   "fieldname": "posting_summary",
-   "fieldtype": "HTML",
-   "label": "Posting Summary"
+   "fieldname": "section_prices",
+   "fieldtype": "Section Break",
+   "label": "Prices",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "prices",
+   "fieldtype": "Table",
+   "label": "Price Segments",
+   "options": "Shift Price",
+   "cannot_add_rows": 1,
+   "cannot_delete_rows": 1
+  },
+  {
+   "fieldname": "section_snapshot",
+   "fieldtype": "Section Break",
+   "label": "Station Settings Snapshot",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "shift_title",
+   "fieldtype": "Data",
+   "label": "Shift Title",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "col_break_snap",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "dip_entry_mode",
+   "fieldtype": "Data",
+   "label": "Dip Entry Mode",
+   "read_only": 1,
+   "description": "Snapshot from station settings: Calibration Chart or Direct Litres."
+  },
+  {
+   "fieldname": "sales_basis",
+   "fieldtype": "Data",
+   "label": "Sales Basis",
+   "read_only": 1,
+   "description": "Snapshot from station settings: which meter drives sales \u2014 E-Cash, E-Vol, M-Vol, or Highest."
+  },
+  {
+   "fieldname": "price_change_mode",
+   "fieldtype": "Data",
+   "label": "Price Change Mode",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_break_snap2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "record_elec_cash",
+   "fieldtype": "Check",
+   "label": "Record Elec Cash",
+   "read_only": 1
+  },
+  {
+   "fieldname": "record_elec_meter",
+   "fieldtype": "Check",
+   "label": "Record Elec Mtr",
+   "read_only": 1
+  },
+  {
+   "fieldname": "record_man_meter",
+   "fieldtype": "Check",
+   "label": "Record Man Mtr",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tab_meters",
+   "fieldtype": "Tab Break",
+   "label": "Meters"
+  },
+  {
+   "fieldname": "meter_readings",
+   "fieldtype": "Table",
+   "label": "Meter Readings",
+   "options": "Shift Meter Reading",
+   "cannot_add_rows": 1,
+   "cannot_delete_rows": 1
+  },
+  {
+   "fieldname": "tab_tanks",
+   "fieldtype": "Tab Break",
+   "label": "Tank Dips"
+  },
+  {
+   "fieldname": "tank_dips",
+   "fieldtype": "Table",
+   "label": "Tank Dips",
+   "options": "Shift Tank Dip",
+   "cannot_add_rows": 1,
+   "cannot_delete_rows": 1
+  },
+  {
+   "fieldname": "tab_cashiers",
+   "fieldtype": "Tab Break",
+   "label": "Cashiers"
+  },
+  {
+   "fieldname": "cashiers",
+   "fieldtype": "Table",
+   "label": "Cashiers",
+   "options": "Shift Cashier",
+   "cannot_add_rows": 1,
+   "cannot_delete_rows": 1
+  },
+  {
+   "fieldname": "section_cash_counts",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "cash_counts",
+   "fieldtype": "Table",
+   "label": "Cash Counts",
+   "options": "Shift Cash Count"
+  },
+  {
+   "fieldname": "tab_collections",
+   "fieldtype": "Tab Break",
+   "label": "Collections"
+  },
+  {
+   "fieldname": "collections",
+   "fieldtype": "Table",
+   "label": "Collections",
+   "options": "Shift Collection"
+  },
+  {
+   "fieldname": "tab_credit",
+   "fieldtype": "Tab Break",
+   "label": "Credit Sales"
+  },
+  {
+   "fieldname": "credit_sales",
+   "fieldtype": "Table",
+   "label": "Credit Sales",
+   "options": "Shift Credit Sale"
+  },
+  {
+   "fieldname": "section_item_sales",
+   "fieldtype": "Section Break",
+   "label": "Item Sales",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "item_sales",
+   "fieldtype": "Table",
+   "label": "Item Sales",
+   "options": "Shift Item Sale"
+  },
+  {
+   "fieldname": "tab_expenses",
+   "fieldtype": "Tab Break",
+   "label": "Expenses & Own Use"
+  },
+  {
+   "fieldname": "total_expenses",
+   "fieldtype": "Currency",
+   "label": "Total Expenses",
+   "read_only": 1
+  },
+  {
+   "fieldname": "add_expense",
+   "fieldtype": "Button",
+   "label": "Add Expense",
+   "depends_on": "eval:doc.docstatus==0 && ['Open','Counting'].includes(doc.status)",
+   "description": "Adds an Expense row on the Collections tab."
+  },
+  {
+   "fieldname": "col_break_expenses",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "new_own_use",
+   "fieldtype": "Button",
+   "label": "New Fuel Own Use",
+   "depends_on": "eval:!doc.__islocal && doc.docstatus==0 && ['Open','Counting'].includes(doc.status)",
+   "description": "Opens a Stock Entry of type Fuel Own Use for this station."
+  },
+  {
+   "fieldname": "tab_review",
+   "fieldtype": "Tab Break",
+   "label": "Resolutions"
+  },
+  {
+   "fieldname": "resolutions",
+   "fieldtype": "Table",
+   "label": "Resolutions",
+   "options": "Shift Resolution"
+  },
+  {
+   "fieldname": "tab_approvals",
+   "fieldtype": "Tab Break",
+   "label": "Approvals"
+  },
+  {
+   "fieldname": "approval_state",
+   "fieldtype": "Select",
+   "label": "Approval State",
+   "options": "Not Required\nPending Approval\nApproved\nRejected",
+   "default": "Not Required",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "description": "Write-off approval step. Requires Station Manager or Director. Set by the workflow."
+  },
+  {
+   "fieldname": "col_break_approvals",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "approved_by_user",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tab_accounting",
+   "fieldtype": "Tab Break",
+   "label": "Accounting",
+   "show_dashboard": 1,
+   "depends_on": "eval:!doc.__islocal"
   }
  ],
  "is_submittable": 1,
- "links": [],
- "modified": "2026-10-27 00:00:00.000000",
+ "links": [
+  {
+   "group": "Sales",
+   "link_doctype": "Sales Invoice",
+   "link_fieldname": "fms_forecourt_shift"
+  },
+  {
+   "group": "Sales",
+   "link_doctype": "Delivery Note",
+   "link_fieldname": "fms_forecourt_shift"
+  },
+  {
+   "group": "Payments",
+   "link_doctype": "Payment Entry",
+   "link_fieldname": "fms_forecourt_shift"
+  },
+  {
+   "group": "Payments",
+   "link_doctype": "Journal Entry",
+   "link_fieldname": "fms_forecourt_shift"
+  },
+  {
+   "group": "Stock",
+   "link_doctype": "Purchase Receipt",
+   "link_fieldname": "fms_forecourt_shift"
+  },
+  {
+   "group": "Stock",
+   "link_doctype": "Stock Entry",
+   "link_fieldname": "fms_forecourt_shift"
+  },
+  {
+   "group": "Stock",
+   "link_doctype": "Stock Reconciliation",
+   "link_fieldname": "fms_forecourt_shift"
+  }
+ ],
+ "modified": "2026-12-09 06:00:00.000000",
  "modified_by": "Administrator",
  "module": "Forecourt Shift",
  "name": "Forecourt Shift",

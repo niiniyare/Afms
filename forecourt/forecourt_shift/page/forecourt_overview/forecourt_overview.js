@@ -1,323 +1,601 @@
-frappe.pages["forecourt-overview"].on_page_load = function (wrapper) {
-	const page = frappe.ui.make_app_page({
-		parent: wrapper,
-		title: __("Overview"),
-		single_column: true,
-	});
-	wrapper.forecourt_overview = new ForecourtOverview(page);
-};
+// Overview: the state of the current shift and the way to close it. The same page shows the
+// business figures for one station or all stations (forecourt.api.overview.get_overview).
 
-frappe.pages["forecourt-overview"].on_page_show = function (wrapper) {
-	wrapper.forecourt_overview && wrapper.forecourt_overview.refresh();
-};
+{
+	const TABLE_VIEW = {
+		meter_readings: "meters",
+		tank_dips: "dips",
+		cashiers: "cash-count",
+		collections: "mobile-money",
+		credit_sales: "credit-slips",
+	};
 
-class ForecourtOverview {
-	constructor(page) {
-		this.page = page;
-		this.ui = forecourt.ui;
-		this.period = "Today";
-		this._activeTab = "shifts";
-		this.body = $(
-			'<div class="forecourt-overview" style="padding: 0 var(--padding-md)"></div>'
-		).appendTo(page.main);
-		this.ready = this.setup();
-	}
+	frappe.pages["forecourt-overview"].on_page_load = (wrapper) => {
+		wrapper.screen = new ForecourtOverview(wrapper, __("Overview"), { allow_all: true });
+	};
+	frappe.pages["forecourt-overview"].on_page_show = (wrapper) => wrapper.screen.refresh();
 
-	async setup() {
-		const scope = await this.ui.scope(this.page, {
-			allowAll: true,
-			onChange: () => this.refresh(),
-		});
-		this.scope = scope;
-		this.period_field = this.page.add_field({
-			fieldname: "period",
-			label: __("Period"),
-			fieldtype: "Select",
-			options: ["Today", "This week", "This month", "Custom"].join("\n"),
-			default: this.period,
-			change: () => {
-				this.period = this.period_field.get_value();
-				this.toggle_custom();
-				if (this.period !== "Custom") this.refresh();
-			},
-		});
-		this.from_field = this.page.add_field({
-			fieldname: "from_date",
-			label: __("From"),
-			fieldtype: "Date",
-			change: () => this.custom_ready() && this.refresh(),
-		});
-		this.to_field = this.page.add_field({
-			fieldname: "to_date",
-			label: __("To"),
-			fieldtype: "Date",
-			change: () => this.custom_ready() && this.refresh(),
-		});
-		this.toggle_custom();
-		this.page.set_secondary_action(__("Refresh"), () => this.refresh(), "refresh");
-		await this.load();
-	}
-
-	toggle_custom() {
-		const custom = this.period === "Custom";
-		this.from_field.$wrapper.toggle(custom);
-		this.to_field.$wrapper.toggle(custom);
-	}
-
-	custom_ready() {
-		if (this.period !== "Custom") return false;
-		const from = this.from_field.get_value();
-		const to = this.to_field.get_value();
-		if (!from || !to) return false;
-		if (from > to) {
-			frappe.show_alert({
-				message: __("The start date is after the end date."),
-				indicator: "orange",
+	class ForecourtOverview extends forecourt.shift.Page {
+		setup_fields() {
+			const add = (fieldname, label, fieldtype, extra) =>
+				this.page.add_field({
+					fieldname,
+					label,
+					fieldtype,
+					change: () => this.business && this.period_ready() && this.load(),
+					...extra,
+				});
+			this.period = add("period", __("Period"), "Select", {
+				options: ["Today", "This week", "This month", "Custom"],
+				default: "Today",
 			});
-			return false;
+			this.from_date = add("from_date", __("From"), "Date");
+			this.to_date = add("to_date", __("To"), "Date");
+
+			// A large shift closes in a background job (F16).
+			frappe.realtime.on("shift_closed", (r) => {
+				if (r.shift !== this.doc?.name) return;
+				this.load();
+				if (r.error)
+					frappe.msgprint({
+						title: __("Close Failed"),
+						message: __("Background close failed. See document comments for details."),
+						indicator: "red",
+					});
+			});
 		}
-		return true;
-	}
 
-	async refresh() {
-		if (this.ready) await this.ready;
-		return this.load();
-	}
+		period_ready() {
+			const custom = this.period.get_value() === "Custom";
+			this.from_date.$wrapper.toggle(custom);
+			this.to_date.$wrapper.toggle(custom);
+			return !custom || (this.from_date.get_value() && this.to_date.get_value());
+		}
 
-	async load() {
-		if (!this.scope || !this.scope.info.stations.length) {
-			this.body.html(
-				this.ui.empty(
-					__(
-						"You have no station assigned. Ask an administrator to give you station access."
-					)
+		load() {
+			const all = this.scope.station === "All";
+			this.business = all || this.show_business;
+			this.period.$wrapper.toggle(!!this.business);
+			this.shift_field.field.$wrapper.toggle(!this.business);
+			if (this.business) return this.period_ready() && this.load_business(all);
+			this.from_date.$wrapper.hide();
+			this.to_date.$wrapper.hide();
+			return super.load();
+		}
+
+		section(title, html) {
+			return $(this.ui.section(title, html)).appendTo(this.body);
+		}
+
+		// ---- Current shift ----
+
+		async render() {
+			this.page.add_menu_item(__("Business Figures"), () => this.toggle_business(true));
+			const { doc, data, ui } = this;
+			if (!doc) return;
+			this.add_actions();
+
+			const missing = {
+				meters: data.meters.rows.filter((r) =>
+					["elec_cash", "elec_meter", "man_meter"].some((m) => r[m] && !r[m].closing)
+				).length,
+				dips: data.reconciliation.rows.filter((r) => r.actual_dip_l == null).length,
+				"cash-count": data.cashiers.filter((c) => !c.count_submitted).length,
+			};
+			const $links = $('<div class="mb-4"></div>').appendTo(this.body);
+			for (const [view, label] of [
+				["meters", __("Meters")],
+				["dips", __("Dips")],
+				["mobile-money", __("Mobile Money")],
+				["cards", __("Cards")],
+				["credit-slips", __("Credit")],
+				["item-sales", __("Items")],
+				["expenses", __("Expenses")],
+				["cash-count", __("Cash Count")],
+			]) {
+				const badge =
+					data.shift.provisional && missing[view]
+						? ` <span class="badge badge-danger">${missing[view]}</span>`
+						: "";
+				$(`<button class="btn btn-default btn-sm mr-2 mb-2">${label}${badge}</button>`)
+					.on("click", () => ui.open_entry(view))
+					.appendTo($links);
+			}
+
+			const $summary = $('<div class="report-summary mb-4"></div>').appendTo(this.body);
+			for (const [label, value] of [
+				[__("Fuel Sales"), data.summary.fuel],
+				[__("Items"), data.summary.items],
+				[__("Services"), data.summary.services],
+				[__("Credit"), data.summary.credit],
+				[__("Cash Difference"), doc.total_difference],
+			]) {
+				frappe.utils
+					.build_summary_item({
+						label,
+						value,
+						datatype: "Currency",
+						currency: data.currency,
+						indicator: label === __("Cash Difference") && value < 0 ? "Red" : "",
+					})
+					.appendTo($summary);
+			}
+
+			const money = (value) => ui.money(value, data.currency);
+			const right = (label, value) => ({ label, align: "right", value });
+			this.section(
+				__("Sales by Product"),
+				ui.table(
+					[
+						{ label: __("Product"), value: (r) => ui.esc(r.item) },
+						right(__("Litres"), (r) => ui.qty(r.litres)),
+						right(__("Price"), (r) => money(r.price)),
+						right(__("Amount"), (r) => money(r.amount)),
+					],
+					data.products
 				)
 			);
-			return;
-		}
-		const ui = this.ui;
-		let data;
-		try {
-			data = await frappe.xcall("forecourt.api.overview.get_overview", {
-				station: this.scope.station,
-				period: this.period,
-				from_date: this.period === "Custom" ? this.from_field.get_value() : null,
-				to_date: this.period === "Custom" ? this.to_field.get_value() : null,
-			});
-		} catch (e) {
-			return;
-		}
-		this.links = new ui.Links();
 
-		const salesParts = [];
-		data.companies.forEach((c) => salesParts.push(this.company(c, data)));
-
-		const alertsParts = [this.alerts(data.alerts), this.fuel_loss(data.fuel_loss)];
-
-		const tabs = [
-			{ id: "shifts", label: __("Shifts") },
-			{ id: "sales", label: __("Sales") },
-			{ id: "alerts", label: __("Alerts & Fuel") },
-		];
-		const nav = ui.tabNav(tabs, this._activeTab);
-		const panels = `
-			<div data-fc-panel="shifts">${this.shifts(data.shifts)}</div>
-			<div data-fc-panel="sales">${salesParts.join("")}</div>
-			<div data-fc-panel="alerts">${alertsParts.join("")}</div>`;
-
-		this.body.html(nav + `<div class="fc-tab-panels">${panels}</div>`);
-		this._applyActiveTab();
-		this.links.bind(this.body);
-		this.body.find("[data-new-shift]").on("click", (e) => {
-			ui.newShiftDialog($(e.currentTarget).data("new-shift"), (name) =>
-				frappe.set_route("Form", "Forecourt Shift", name)
+			const basis = {
+				elec_cash: __("E-cash"),
+				elec_meter: __("E-vol"),
+				man_meter: __("M-vol"),
+			};
+			const meters = Object.keys(basis).filter((m) => data.meters.show[m]);
+			this.rows(
+				this.section(
+					__("Meters"),
+					ui.table(
+						[
+							{ label: __("Nozzle"), value: (r) => ui.esc(r.nozzle) },
+							{ label: __("Product"), value: (r) => ui.esc(this.meter(r).item) },
+							{
+								label: __("Cashier"),
+								value: (r) => ui.esc(r.cashier_name || r.cashier),
+							},
+							...meters.flatMap((m) => [
+								right(`${__("Opening")} ${basis[m]}`, (r) =>
+									r[m] ? ui.qty(r[m].opening) : ""
+								),
+								right(`${__("Closing")} ${basis[m]}`, (r) =>
+									r[m]?.closing ? ui.qty(r[m].closing) : "–"
+								),
+							]),
+							right(__("Net Litres"), (r) => ui.qty(r.sales_qty_l)),
+							right(__("Amount"), (r) => money(r.amount)),
+							{
+								label: __("Drift"),
+								value: (r) =>
+									r.drift_breach ? ui.pill(__("Drift"), "orange") : "",
+							},
+						],
+						data.meters.rows
+					)
+				),
+				() => ui.open_entry("meters")
 			);
-		});
-		this.body.off("click.ov-tabs").on("click.ov-tabs", "a.fc-tab-link", (e) => {
-			e.preventDefault();
-			this._activeTab = $(e.currentTarget).data("fc-tab");
-			this._applyActiveTab();
-		});
-	}
 
-	_applyActiveTab() {
-		const id = this._activeTab || "shifts";
-		this.body.find("a.fc-tab-link").removeClass("active");
-		this.body.find(`[data-fc-tab="${id}"]`).addClass("active");
-		this.body.find("[data-fc-panel]").hide();
-		this.body.find(`[data-fc-panel="${id}"]`).show();
-	}
-
-	alerts(alerts) {
-		if (!alerts.length) return "";
-		const cls = { red: "danger", orange: "warning", blue: "info" };
-		return alerts
-			.map(
-				(a) =>
-					`<div class="alert alert-${
-						cls[a.level] || "info"
-					}" style="margin-bottom:var(--margin-sm)">${this.links.html(
-						a.text,
-						a.link
-					)}</div>`
+			this.rows(
+				this.section(
+					__("Cashiers"),
+					ui.table(
+						[
+							{
+								label: __("Cashier"),
+								value: (r) => ui.esc(r.cashier_name || r.cashier),
+							},
+							right(__("Expected"), (r) => money(r.expected)),
+							right(__("Accounted"), (r) => money(r.accounted)),
+							right(__("Difference"), (r) => money(r.difference)),
+							{ label: __("Status"), value: (r) => this.resolve_cell(r) },
+						],
+						data.cashiers
+					)
+				),
+				(i) =>
+					this.row_details(
+						doc.cashiers[i],
+						data.cashiers[i].cashier_name || data.cashiers[i].cashier
+					)
 			)
-			.join("");
-	}
+				.find("[data-resolve]")
+				.on("click", (e) => {
+					e.stopPropagation();
+					this.resolve(data.cashiers[$(e.currentTarget).data("resolve")]);
+				});
 
-	shifts(shifts) {
-		const ui = this.ui;
-		const cards = shifts.map((s) => {
-			if (!s.shift) {
-				return `<div class="col-md-6"><div class="frappe-card" style="margin-bottom:var(--margin-md)">
-					<div class="text-muted small">${ui.esc(s.station_name)}</div>
-					<p>${ui.esc(__("No shift is open."))}</p>
-					<button class="btn btn-primary btn-sm" data-new-shift="${ui.esc(s.station)}">${ui.esc(
-					__("New Shift")
-				)}</button>
-				</div></div>`;
+			this.rows(
+				this.section(
+					__("Tanks"),
+					ui.table(
+						[
+							{ label: __("Tank"), value: (r) => ui.esc(r.tank_name) },
+							right(__("Expected (L)"), (r) => ui.qty(r.expected_l)),
+							right(__("Dip (L)"), (r) =>
+								r.actual_dip_l == null ? "–" : ui.qty(r.actual_dip_l)
+							),
+							right(__("Variance (L)"), (r) =>
+								r.variance_l == null ? "–" : ui.qty(r.variance_l)
+							),
+							right(__("Tolerance (L)"), (r) => ui.qty(r.tolerance_l)),
+							{
+								label: __("Status"),
+								value: (r) =>
+									ui.pill(
+										__(r.status),
+										{
+											"Within tolerance": "green",
+											Approved: "green",
+											"Awaiting approval": "orange",
+											"Needs reason": "red",
+										}[r.status]
+									),
+							},
+						],
+						data.reconciliation.rows
+					)
+				),
+				() => ui.open_entry("dips")
+			);
+
+			if (data.shift.provisional && doc.status !== "Abandoned") await this.readiness();
+			if (this.doc === doc) this.reports();
+		}
+
+		meter(r) {
+			return this.doc.meter_readings.find((m) => m.name === r.row);
+		}
+
+		rows($section, action) {
+			$section
+				.find("tbody tr")
+				.attr("role", "button")
+				.each((i, tr) => $(tr).on("click", () => action(i)));
+			return $section;
+		}
+
+		resolve_cell(r) {
+			if (r.resolved) return this.ui.pill(__("Resolved"), "green");
+			if (!r.difference) return "";
+			if (!this.data.shift.editable) return this.ui.pill(__("Not Resolved"), "red");
+			return `<button class="btn btn-default btn-xs" data-resolve="${this.data.cashiers.indexOf(
+				r
+			)}">${__("Resolve")}</button>`;
+		}
+
+		add_actions() {
+			const { page, doc, data } = this;
+			const reload = () => this.load();
+			if (data.shift.editable) {
+				page.set_primary_action(__("Reconcile"), () =>
+					forecourt.shift.reconcile(doc.name).then(reload)
+				);
+				// Matching feeds lists Payment Feed Entry, which not every shift role may read.
+				if (frappe.model.can_read("Payment Feed Entry"))
+					page.add_menu_item(__("Refresh Payment Feeds"), () =>
+						forecourt.shift.refresh_feeds(doc.name).then(reload)
+					);
+			} else if (
+				doc.status === "Reconciled" &&
+				frappe.perm.has_perm(doc.doctype, 0, "submit")
+			) {
+				page.set_primary_action(__("Close Shift"), () =>
+					forecourt.shift.close(doc, reload)
+				);
+			} else if (doc.status === "Pending Approval") {
+				page.set_primary_action(__("Open Approval"), () =>
+					forecourt.shift.open_form(doc.name, "resolutions")
+				);
 			}
-			const sh = s.shift;
-			const missing = sh.missing.length
-				? `<ul class="small mb-2">${sh.missing
-						.slice(0, 5)
-						.map((m) => `<li>${ui.esc(m)}</li>`)
-						.join("")}${
-						sh.missing.length > 5
-							? `<li class="text-muted">${ui.esc(
-									__("{0} more", [sh.missing.length - 5])
-							  )}</li>`
-							: ""
-				  }</ul>`
-				: `<p class="small text-muted">${ui.esc(__("Nothing missing."))}</p>`;
-			const errors = sh.errors
+			page.add_menu_item(__("Open Full Form"), () => forecourt.shift.open_form(doc.name));
+			page.add_menu_item(__("Print Shift Report"), () =>
+				frappe.set_route("print", doc.doctype, doc.name)
+			);
+			const draft = ["Open", "Counting", "Reconciled", "Pending Approval"].includes(
+				doc.status
+			);
+			if (draft && forecourt.shift.can_abandon())
+				page.add_menu_item(__("Abandon Draft"), () =>
+					forecourt.shift.abandon(doc.name, reload)
+				);
+		}
+
+		async readiness() {
+			const { doc, ui } = this;
+			const $section = this.section(__("Before You Can Close"), "");
+			const r = await frappe.xcall(
+				"forecourt.forecourt_shift.readiness.get_close_readiness",
+				{
+					shift_name: doc.name,
+				}
+			);
+			$section.append(ui.pill(...forecourt.shift.readiness(r.state)));
+			if (!r.items.length) return;
+			$(
+				ui.table(
+					[
+						{ label: __("Code"), value: (i) => ui.esc(i.code) },
+						{ label: __("Area"), value: (i) => ui.esc(i.area) },
+						{ label: __("Message"), value: (i) => ui.esc(i.message) },
+						{ label: __("Fix"), value: (i) => ui.esc(i.fix) },
+						{
+							label: "",
+							value: () =>
+								`<button class="btn btn-default btn-xs">${__("Go To")}</button>`,
+						},
+					],
+					r.items
+				)
+			)
+				.addClass("mt-3")
+				.appendTo($section)
+				.find("button")
+				.each((i, button) =>
+					$(button).on("click", () => {
+						const { table } = r.items[i];
+						if (TABLE_VIEW[table]) ui.open_entry(TABLE_VIEW[table]);
+						else forecourt.shift.open_form(doc.name, table);
+					})
+				);
+		}
+
+		reports() {
+			const { station, name, company, shift_date } = this.doc;
+			const period = { from_date: shift_date, to_date: shift_date };
+			const links = new this.ui.Links();
+			const html = [
+				[
+					"Daily Station Report",
+					__("Daily Station Report"),
+					{ company, station, ...period },
+				],
+				["Shift Reconciliation", __("Shift Reconciliation"), { forecourt_shift: name }],
+				["Cashier Statement", __("Cashier Statement"), { company, station, ...period }],
+				[
+					"Wetstock Variance",
+					__("Tank Reconciliation Report"),
+					{ station, period: "Custom", ...period },
+				],
+			]
+				.filter(([report]) => frappe.boot.user.all_reports[report])
+				.map(([report, label, options]) =>
+					links.html(label, { route: ["query-report", report], options }, "mr-4")
+				);
+			if (html.length) links.bind(this.section(__("Reports"), html.join(" ")));
+		}
+
+		resolve(row) {
+			const field = (fieldname, extra) => {
+				const df = frappe.meta.get_docfield("Shift Resolution", fieldname);
+				return {
+					fieldname,
+					label: __(df.label),
+					fieldtype: df.fieldtype,
+					options: df.options,
+					...extra,
+				};
+			};
+			const dialog = new frappe.ui.Dialog({
+				title: __("Resolve {0}", [row.cashier_name || row.cashier]),
+				fields: [
+					{
+						fieldname: "difference",
+						fieldtype: "Currency",
+						label: __("Difference"),
+						read_only: 1,
+						default: row.difference,
+					},
+					field("action", {
+						reqd: 1,
+						options: ["Charge to cashier", "Write off", "Record excess"],
+						default: row.difference < 0 ? "Charge to cashier" : "Record excess",
+					}),
+					field("amount", { options: "", reqd: 1, default: Math.abs(row.difference) }),
+					field("reason", {
+						reqd: 1,
+						get_query: () => ({ filters: { applies_to_cashier: 1, disabled: 0 } }),
+					}),
+					field("note"),
+				],
+				primary_action_label: __("Save"),
+				async primary_action({ action, amount, reason, note }) {
+					dialog.disable_primary_action();
+					try {
+						await frappe.xcall("forecourt.api.sales_cash.add_resolution", {
+							shift: screen.doc.name,
+							values: {
+								resolution_for: "Cashier",
+								cashier: row.cashier,
+								action,
+								amount,
+								reason,
+								note,
+							},
+						});
+						dialog.hide();
+						screen.load();
+					} finally {
+						dialog.enable_primary_action();
+					}
+				},
+			});
+			const screen = this;
+			dialog.show();
+		}
+
+		// ---- Business figures ----
+
+		toggle_business(show) {
+			this.show_business = show;
+			this.load();
+		}
+
+		async load_business(all) {
+			const request = (this.request = {});
+			const data = await frappe.xcall("forecourt.api.overview.get_overview", {
+				station: this.scope.station,
+				period: this.period.get_value(),
+				from_date: this.from_date.get_value(),
+				to_date: this.to_date.get_value(),
+			});
+			if (request !== this.request) return;
+			this.doc = null;
+			this.page.clear_actions();
+			this.page.clear_menu();
+			this.page.clear_indicator();
+			if (!all)
+				this.page.set_primary_action(__("Current Shift"), () =>
+					this.toggle_business(false)
+				);
+			this.links = new this.ui.Links();
+			this.body.html(
+				this.alerts(data.alerts) +
+					this.stations(data.shifts) +
+					data.companies.map((c) => this.company(c, data)).join("") +
+					this.fuel_loss(data.fuel_loss)
+			);
+			this.links.bind(this.body);
+		}
+
+		alerts(alerts) {
+			const level = { red: "danger", orange: "warning", blue: "info" };
+			return alerts
 				.map(
-					(e) =>
-						`<div class="text-danger small">${ui.esc(
-							String(e.message).includes(e.code)
-								? e.message
-								: `[${e.code}] ${e.message}`
+					(a) =>
+						`<div class="alert alert-${level[a.level] || "info"}">${this.links.html(
+							a.text,
+							a.link
 						)}</div>`
 				)
 				.join("");
-			return `<div class="col-md-6"><div class="frappe-card" style="margin-bottom:var(--margin-md)">
-				<div class="d-flex justify-content-between"><span class="text-muted small">${ui.esc(
-					s.station_name
-				)}</span>${ui.pill(sh.status, "orange")}</div>
-				<div>${this.links.html(sh.name, { route: ["Form", "Forecourt Shift", sh.name], options: {} })}
-					<span class="text-muted small">${ui.esc(sh.shift_date)} · ${ui.esc(sh.template || "")}</span></div>
-				<div class="progress" style="margin:var(--margin-sm) 0"><div class="progress-bar" style="width:${
-					sh.progress.percent
-				}%" role="progressbar" aria-valuenow="${
-				sh.progress.percent
-			}" aria-valuemin="0" aria-valuemax="100"></div></div>
-				<div class="small" style="color:var(--text-color)">${ui.esc(
-					__("{0} of {1} steps done", [sh.progress.done, sh.progress.total])
-				)}</div>
-				${missing}${errors}
-			</div></div>`;
-		});
-		return ui.section(__("Current shift"), `<div class="row">${cards.join("")}</div>`);
-	}
+		}
 
-	company(c, data) {
-		const ui = this.ui;
-		const cur = c.currency;
-		const kpi = (label, item) =>
-			`<div class="col-sm-6 col-lg-3"><div class="frappe-card" style="margin-bottom:var(--margin-md)">
-				<div class="text-muted small">${ui.esc(label)}</div>
-				<h4 class="m-0">${this.links.html(ui.money(item.value, cur), item.link)}</h4></div></div>`;
-		const ob = c.obligations;
-		const obligation = (label, item) =>
-			`<div class="col-sm-6"><div class="frappe-card" style="margin-bottom:var(--margin-md)">
-				<div class="text-muted small">${ui.esc(label)}</div>
-				<h4 class="m-0">${this.links.html(ui.money(item.value, cur), item.link)}</h4>
-				<div class="small">${ui.esc(__("{0} open", [item.open_count]))} ·
-				${
-					item.overdue_count
-						? this.links.html(
-								__("{0} overdue", [item.overdue_count]),
-								item.overdue_link,
-								"text-danger"
-						  )
-						: ui.esc(__("0 overdue"))
-				}</div>
-			</div></div>`;
-		const b = c.balances;
-		const bal_rows = [
-			[__("Cash"), b.cash, __("Available")],
-			[__("Bank"), b.bank, __("Available")],
-			[__("Card clearing"), b.card_clearing, __("Unsettled")],
-			[__("Mobile money clearing"), b.mobile_clearing, __("Unsettled")],
-		].flatMap(([group, accounts, kind]) =>
-			accounts.map((a) => ({ group, account: a.account, balance: a.balance, kind }))
-		);
-		const bal = bal_rows.length
-			? ui.table(
+		stations(rows) {
+			const { ui } = this;
+			return ui.section(
+				__("Stations"),
+				ui.table(
 					[
-						{ label: __("Type"), value: (r) => ui.esc(r.group) },
-						{ label: __("Account"), value: (r) => ui.esc(r.account) },
+						{ label: __("Station"), value: (r) => ui.esc(r.station_name) },
+						{
+							label: __("Shift"),
+							value: (r) =>
+								r.shift
+									? frappe.utils.get_form_link(
+											"Forecourt Shift",
+											r.shift.name,
+											true
+									  )
+									: __("No shift is open."),
+						},
 						{
 							label: __("Status"),
 							value: (r) =>
-								ui.pill(r.kind, r.kind === __("Available") ? "green" : "orange"),
+								r.shift
+									? ui.pill(...forecourt.shift.indicator(r.shift.status))
+									: "",
 						},
 						{
-							label: __("Balance"),
+							label: __("Steps Done"),
+							value: (r) =>
+								r.shift
+									? `${r.shift.progress.done} / ${r.shift.progress.total}`
+									: "",
+						},
+						{
+							label: __("Blocking Items"),
 							align: "right",
-							value: (r) => ui.money(r.balance, cur),
+							value: (r) => (r.shift ? r.shift.error_count : ""),
 						},
 					],
-					bal_rows
-			  )
-			: ui.empty(__("No cash, bank or clearing accounts are set up."));
-		const totals = `<div class="row" style="margin-bottom:var(--margin-md)">
-			<div class="col-sm-6"><div class="frappe-card"><div class="text-muted small">${ui.esc(
-				__("Available (cash and bank)")
-			)}</div>
-				<h4 class="m-0">${ui.money(b.available_total, cur)}</h4></div></div>
-			<div class="col-sm-6"><div class="frappe-card"><div class="text-muted small">${ui.esc(
-				__("Unsettled (card and mobile money)")
-			)}</div>
-				<h4 class="m-0">${ui.money(b.unsettled_total, cur)}</h4></div></div></div>`;
-		const title = data.companies.length > 1 ? `${c.company}` : __("Business");
-		const range =
-			data.from_date === data.to_date
-				? data.from_date
-				: `${data.from_date} – ${data.to_date}`;
-		return ui.section(
-			`${title} · ${range}`,
-			`<div class="row">${kpi(__("Sales"), c.kpis.sales)}${kpi(
-				__("Expenses"),
-				c.kpis.expenses
-			)}</div>
-			<div class="row">${obligation(__("Receivables"), ob.receivable)}${obligation(
-				__("Payables"),
-				ob.payable
-			)}</div>
-			<h6>${ui.esc(__("Balances"))} ${this.links.html(__("Cash position"), b.link)}</h6>${totals}${bal}`
-		);
-	}
+					rows
+				)
+			);
+		}
 
-	fuel_loss(loss) {
-		const ui = this.ui;
-		const body = loss.products.length
-			? ui.table(
+		company(c, data) {
+			const { ui } = this;
+			const { kpis, obligations, balances } = c;
+			const amount = (item) => this.links.html(ui.money(item.value, c.currency), item.link);
+			const open = (item) =>
+				`${__("{0} open", [item.open_count])} · ${this.links.html(
+					__("{0} overdue", [item.overdue_count]),
+					item.overdue_link
+				)}`;
+			const right = (label, value) => ({ label, align: "right", value });
+			const figures = ui.table(
+				[
+					{ label: __("Figure"), value: (r) => ui.esc(r[0]) },
+					right(__("Amount"), (r) => r[1]),
+					{ label: "", value: (r) => r[2] || "" },
+				],
+				[
+					[__("Sales"), amount(kpis.sales)],
+					[__("Expenses"), amount(kpis.expenses)],
 					[
-						{ label: __("Product"), value: (r) => ui.esc(r.item_name) },
-						{
-							label: __("Shortage (L)"),
-							align: "right",
-							value: (r) => ui.qty(r.shortage_l),
-						},
-						{ label: __("Gain (L)"), align: "right", value: (r) => ui.qty(r.gain_l) },
+						__("Receivables"),
+						amount(obligations.receivable),
+						open(obligations.receivable),
 					],
-					loss.products
-			  )
-			: ui.empty(__("No closed shifts with tank variances this month."));
-		return ui.section(
-			__("Fuel loss this month"),
-			body,
-			this.links.html(__("Tank Reconciliation Report"), loss.link)
-		);
+					[__("Payables"), amount(obligations.payable), open(obligations.payable)],
+					[
+						__("Available (cash and bank)"),
+						ui.money(balances.available_total, c.currency),
+					],
+					[
+						__("Unsettled (card and mobile money)"),
+						ui.money(balances.unsettled_total, c.currency),
+					],
+				]
+			);
+			const accounts = [
+				[__("Cash"), balances.cash],
+				[__("Bank"), balances.bank],
+				[__("Card clearing"), balances.card_clearing],
+				[__("Mobile money clearing"), balances.mobile_clearing],
+			].flatMap(([type, list]) => list.map((a) => ({ type, ...a })));
+			const dates =
+				data.from_date === data.to_date
+					? frappe.datetime.str_to_user(data.from_date)
+					: `${frappe.datetime.str_to_user(
+							data.from_date
+					  )} – ${frappe.datetime.str_to_user(data.to_date)}`;
+			return ui.section(
+				`${c.company} · ${dates}`,
+				figures +
+					ui.table(
+						[
+							{ label: __("Type"), value: (r) => ui.esc(r.type) },
+							{ label: __("Account"), value: (r) => ui.esc(r.account) },
+							right(__("Balance"), (r) => ui.money(r.balance, c.currency)),
+						],
+						accounts
+					),
+				this.links.html(__("Cash Position"), balances.link)
+			);
+		}
+
+		fuel_loss(loss) {
+			const { ui } = this;
+			const right = (label, key) => ({
+				label,
+				align: "right",
+				value: (r) => ui.qty(r[key]),
+			});
+			return ui.section(
+				__("Fuel Loss This Month"),
+				loss.products.length
+					? ui.table(
+							[
+								{ label: __("Product"), value: (r) => ui.esc(r.item_name) },
+								right(__("Shortage (L)"), "shortage_l"),
+								right(__("Gain (L)"), "gain_l"),
+							],
+							loss.products
+					  )
+					: ui.empty(__("No closed shifts with tank variances this month.")),
+				this.links.html(__("Tank Reconciliation Report"), loss.link)
+			);
+		}
 	}
 }

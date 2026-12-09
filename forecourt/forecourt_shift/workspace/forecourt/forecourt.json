@@ -1,83 +1,322 @@
 {
-  "app": "forecourt",
-  "charts": [
-    {"chart_name": "FMS - Litres per Day by Product", "label": "Litres per Day"}
-  ],
-  "content": "[{\"id\":\"nc1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Open Shifts\",\"col\":3}},{\"id\":\"nc2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Litres Sold Today\",\"col\":3}},{\"id\":\"nc3\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Fuel Sales Today\",\"col\":3}},{\"id\":\"nc4\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Unmatched Payments\",\"col\":3}},{\"id\":\"sc1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"New Shift\",\"col\":4}},{\"id\":\"sc2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Open Shifts\",\"col\":4}},{\"id\":\"sc3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"New GRN\",\"col\":4}},{\"id\":\"sc4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Fuel Own Use\",\"col\":4}},{\"id\":\"sc5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Spot Dip\",\"col\":4}},{\"id\":\"sc6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Daily Station Report\",\"col\":4}},{\"id\":\"ch1\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Litres per Day\",\"col\":12}},{\"id\":\"ql1\",\"type\":\"quick_list\",\"data\":{\"quick_list_name\":\"Recent Shifts\",\"col\":12}},{\"id\":\"cd1\",\"type\":\"card\",\"data\":{\"card_name\":\"Today\",\"col\":6}},{\"id\":\"cd2\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports\",\"col\":6}}]",
-  "doctype": "Workspace",
-  "icon": "fuel",
-  "is_hidden": 0,
-  "label": "Forecourt",
-  "links": [
-    {"type": "Card Break", "label": "Today", "hidden": 0, "is_query_report": 0, "link_count": 4, "onboard": 0},
-    {"type": "Link", "label": "Forecourt Shift", "link_to": "Forecourt Shift", "link_type": "DocType", "hidden": 0, "is_query_report": 0, "onboard": 1, "link_count": 0},
-    {"type": "Link", "label": "Purchase Receipt", "link_to": "Purchase Receipt", "link_type": "DocType", "hidden": 0, "is_query_report": 0, "onboard": 0, "link_count": 0},
-    {"type": "Link", "label": "Fuel Own Use", "link_to": "Stock Entry", "link_type": "DocType", "hidden": 0, "is_query_report": 0, "onboard": 0, "link_count": 0},
-    {"type": "Link", "label": "Payment Import Batch", "link_to": "Payment Import Batch", "link_type": "DocType", "hidden": 0, "is_query_report": 0, "onboard": 0, "link_count": 0},
-    {"type": "Card Break", "label": "Reports", "hidden": 0, "is_query_report": 0, "link_count": 3, "onboard": 0},
-    {"type": "Link", "label": "Shift Report", "link_to": "Shift Report", "link_type": "Report", "hidden": 0, "is_query_report": 1, "onboard": 1, "link_count": 0},
-    {"type": "Link", "label": "Daily Station Report", "link_to": "Daily Station Report", "link_type": "Report", "hidden": 0, "is_query_report": 1, "onboard": 0, "link_count": 0},
-    {"type": "Link", "label": "Open Items", "link_to": "Open Items", "link_type": "Report", "hidden": 0, "is_query_report": 1, "onboard": 0, "link_count": 0}
-  ],
-  "module": "Forecourt Shift",
-  "name": "Forecourt",
-  "number_cards": [
-    {"number_card_name": "FMS - Open Shifts", "label": "Open Shifts"},
-    {"number_card_name": "FMS - Litres Sold Today", "label": "Litres Sold Today"},
-    {"number_card_name": "FMS - Fuel Sales Today", "label": "Fuel Sales Today"},
-    {"number_card_name": "FMS - Unmatched Payments", "label": "Unmatched Payments"}
-  ],
-  "parent_page": "",
-  "public": 1,
-  "quick_lists": [
-    {"document_type": "Forecourt Shift", "label": "Recent Shifts"}
-  ],
-  "roles": [
-    {"role": "Station Manager"},
-    {"role": "Area Manager"},
-    {"role": "Forecourt Administrator"}
-  ],
-  "sequence_id": 1.0,
-  "shortcuts": [
-    {
-      "type": "URL",
-      "label": "New Shift",
-      "url": "/app/forecourt-shift/new-forecourt-shift-1",
-      "color": "green"
-    },
-    {
-      "type": "DocType",
-      "label": "Open Shifts",
-      "link_to": "Forecourt Shift",
-      "doc_view": "list",
-      "stats_filter": "[[\"docstatus\",\"=\",0]]",
-      "color": "blue"
-    },
-    {
-      "type": "DocType",
-      "label": "New GRN",
-      "link_to": "Purchase Receipt",
-      "doc_view": "new",
-      "stats_filter": "[[\"docstatus\",\"=\",0]]"
-    },
-    {
-      "type": "URL",
-      "label": "Fuel Own Use",
-      "url": "/app/stock-entry/new-stock-entry-1"
-    },
-    {
-      "type": "URL",
-      "label": "Spot Dip",
-      "url": "/app/tank-dip/new-tank-dip-1"
-    },
-    {
-      "type": "Report",
-      "label": "Daily Station Report",
-      "link_to": "Daily Station Report",
-      "is_query_report": 1
-    }
-  ],
-  "standard": "Yes",
-  "title": "Forecourt",
-  "type": "Dashboard"
+ "app": "forecourt",
+ "charts": [
+  {
+   "chart_name": "FMS - Litres per Day by Product",
+   "label": "Litres per Day"
+  }
+ ],
+ "content": "[{\"id\":\"nc1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Open Shifts\",\"col\":3}},{\"id\":\"nc2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Litres Sold Today\",\"col\":3}},{\"id\":\"nc3\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Fuel Sales Today\",\"col\":3}},{\"id\":\"nc4\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Unmatched Payments\",\"col\":3}},{\"id\":\"sc1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Shifts\",\"col\":4}},{\"id\":\"sc2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Open Shifts\",\"col\":4}},{\"id\":\"sc3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"New GRN\",\"col\":4}},{\"id\":\"sc4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Fuel Own Use\",\"col\":4}},{\"id\":\"sc5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Spot Dip\",\"col\":4}},{\"id\":\"sc6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Daily Station Report\",\"col\":4}},{\"id\":\"ch1\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Litres per Day\",\"col\":12}},{\"id\":\"ql1\",\"type\":\"quick_list\",\"data\":{\"quick_list_name\":\"Recent Shifts\",\"col\":12}},{\"id\":\"cd1\",\"type\":\"card\",\"data\":{\"card_name\":\"Operations\",\"col\":4}},{\"id\":\"cd2\",\"type\":\"card\",\"data\":{\"card_name\":\"Management\",\"col\":4}},{\"id\":\"cd3\",\"type\":\"card\",\"data\":{\"card_name\":\"Configuration\",\"col\":4}}]",
+ "doctype": "Workspace",
+ "icon": "fuel",
+ "is_hidden": 0,
+ "label": "Forecourt",
+ "links": [
+  {
+   "type": "Card Break",
+   "label": "Operations",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 7,
+   "onboard": 0
+  },
+  {
+   "type": "Link",
+   "label": "Shift Management",
+   "link_to": "Forecourt Shift",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Tank & Wetstock",
+   "link_to": "Tank Dip",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Cashier Reconciliation",
+   "link_to": "Shift Reconciliation",
+   "link_type": "Report",
+   "hidden": 0,
+   "is_query_report": 1,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Fuel Deliveries",
+   "link_to": "Purchase Receipt",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Fuel Own Use",
+   "link_to": "Stock Entry",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Incidents",
+   "link_to": "Forecourt Incident",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Payment Import Batch",
+   "link_to": "Payment Import Batch",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Card Break",
+   "label": "Management",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 6,
+   "onboard": 0
+  },
+  {
+   "type": "Link",
+   "label": "Station Overview",
+   "link_to": "Daily Station Report",
+   "link_type": "Report",
+   "hidden": 0,
+   "is_query_report": 1,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Tank Reconciliation",
+   "link_to": "Wetstock Variance",
+   "link_type": "Report",
+   "hidden": 0,
+   "is_query_report": 1,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Exceptions",
+   "link_to": "Exception Register",
+   "link_type": "Report",
+   "hidden": 0,
+   "is_query_report": 1,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Open Items",
+   "link_to": "Open Items",
+   "link_type": "Report",
+   "hidden": 0,
+   "is_query_report": 1,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Station Comparison",
+   "link_to": "Station Comparison",
+   "link_type": "Report",
+   "hidden": 0,
+   "is_query_report": 1,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Shift Corrections",
+   "link_to": "Shift Correction",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Card Break",
+   "label": "Configuration",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 5,
+   "onboard": 0
+  },
+  {
+   "type": "Link",
+   "label": "Station Setup",
+   "link_to": "Station",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Cashiers",
+   "link_to": "Employee",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Shift Templates",
+   "link_to": "Forecourt Shift Template",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Forecourt Settings",
+   "link_to": "Forecourt Settings",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Forecourt Company Settings",
+   "link_to": "Forecourt Company Settings",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  }
+ ],
+ "module": "Forecourt Shift",
+ "name": "Forecourt",
+ "number_cards": [
+  {
+   "number_card_name": "FMS - Open Shifts",
+   "label": "Open Shifts"
+  },
+  {
+   "number_card_name": "FMS - Litres Sold Today",
+   "label": "Litres Sold Today"
+  },
+  {
+   "number_card_name": "FMS - Fuel Sales Today",
+   "label": "Fuel Sales Today"
+  },
+  {
+   "number_card_name": "FMS - Unmatched Payments",
+   "label": "Unmatched Payments"
+  }
+ ],
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [
+  {
+   "document_type": "Forecourt Shift",
+   "label": "Recent Shifts"
+  }
+ ],
+ "roles": [
+  {
+   "role": "Station Manager"
+  },
+  {
+   "role": "Area Manager"
+  },
+  {
+   "role": "Forecourt Administrator"
+  },
+  {
+   "role": "Supervisor"
+  },
+  {
+   "role": "Assistant Station Manager"
+  },
+  {
+   "role": "Forecourt Director"
+  },
+  {
+   "role": "Station Accountant"
+  },
+  {
+   "role": "Forecourt Investor"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "sequence_id": 1.0,
+ "shortcuts": [
+  {
+   "type": "DocType",
+   "label": "Shifts",
+   "link_to": "Forecourt Shift",
+   "doc_view": "List",
+   "color": "green"
+  },
+  {
+   "type": "DocType",
+   "label": "Open Shifts",
+   "link_to": "Forecourt Shift",
+   "doc_view": "list",
+   "stats_filter": "[[\"docstatus\",\"=\",0]]",
+   "color": "blue"
+  },
+  {
+   "type": "DocType",
+   "label": "New GRN",
+   "link_to": "Purchase Receipt",
+   "doc_view": "new",
+   "stats_filter": "[[\"docstatus\",\"=\",0]]"
+  },
+  {
+   "type": "URL",
+   "label": "Fuel Own Use",
+   "url": "/app/stock-entry/new-stock-entry-1"
+  },
+  {
+   "type": "URL",
+   "label": "Spot Dip",
+   "url": "/app/tank-dip/new-tank-dip-1"
+  },
+  {
+   "type": "Report",
+   "label": "Daily Station Report",
+   "link_to": "Daily Station Report",
+   "is_query_report": 1
+  }
+ ],
+ "standard": "Yes",
+ "title": "Forecourt",
+ "type": "Dashboard",
+ "modified": "2026-12-09 02:30:00.000000"
 }

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import frappe
 from frappe import _
+from frappe.utils import cint, flt
 
 from forecourt.api.operations import (
 	SHIFT_LIST_LIMIT,
@@ -38,8 +39,14 @@ from forecourt.api.scope import resolve_stations
 
 
 @frappe.whitelist()
-def get_shift_workspace(station: str | None = None, shift: str | None = None) -> dict:
-	"""Unified data for all Shift Workspace tabs. Loads the shift once."""
+def get_shift_workspace(
+	station: str | None = None, shift: str | None = None, documents: int | str = 1
+) -> dict:
+	"""Unified data for all Shift Workspace tabs. Loads the shift once.
+
+	``documents=0`` leaves out the lists of other documents (spot dips, deliveries, own use and
+	incidents). Each needs its own read permission, which not every shift role has.
+	"""
 	stations = resolve_stations(station)
 	if len(stations) > 1:
 		return {"needs_station": True, "stations": [s.name for s in stations]}
@@ -111,11 +118,13 @@ def get_shift_workspace(station: str | None = None, shift: str | None = None) ->
 
 	# Operations data: Meters tab + Dips tab
 	out["meters"] = _meters(doc)
-	out["dips"] = _dips(doc, st.name)
+	out["products"] = _products(doc)
 	out["reconciliation"] = _reconciliation(doc, st.name)
-	out["deliveries"] = _deliveries(doc)
-	out["own_use"] = _own_use(doc)
-	out["incidents"] = _incidents(st.name, doc.name)
+	if cint(documents):
+		out["dips"] = _dips(doc, st.name)
+		out["deliveries"] = _deliveries(doc)
+		out["own_use"] = _own_use(doc)
+		out["incidents"] = _incidents(st.name, doc.name)
 
 	# Sales & Cash data: Collections, Credit, Cashiers tabs
 	out["summary"] = {**_summary(doc), "provisional": state["provisional"]}
@@ -127,3 +136,16 @@ def get_shift_workspace(station: str | None = None, shift: str | None = None) ->
 	out["cashiers"] = _cashiers(doc)
 
 	return out
+
+
+def _products(doc) -> list[dict]:
+	"""Stored net litres and amount of the meter rows, per product and price segment."""
+	rows: dict[tuple, dict] = {}
+	for m in doc.meter_readings:
+		row = rows.setdefault(
+			(m.item, m.segment_no),
+			{"item": m.item, "segment_no": m.segment_no, "price": flt(m.price), "litres": 0.0, "amount": 0.0},
+		)
+		row["litres"] = flt(row["litres"] + flt(m.net_volume_l), 3)
+		row["amount"] = flt(row["amount"] + flt(m.amount), 2)
+	return list(rows.values())

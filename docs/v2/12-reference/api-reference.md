@@ -61,18 +61,40 @@
 
 ## 3a. Desk page methods
 
-Server calls behind the *Overview*, *Operations* and *Sales & Cash* Desk pages. Each is scoped to the stations the user may see.
+Server calls behind the *Overview* and *Shift Entry* Desk pages (and the earlier *Operations* and *Sales & Cash* pages, which remain installed but unlinked). Each is scoped to the stations the user may see; a station outside the user's scope raises `PermissionError`.
 
 | Method | Arguments | Purpose |
 |---|---|---|
 | `forecourt.api.scope.get_scope` | — | Stations in scope for the page selector |
-| `forecourt.api.overview.get_overview` | `station`, `period`, `from_date`, `to_date` | Overview page data |
-| `forecourt.api.operations.get_operations` | `station`, `shift` | Meter readings, dips, tank reconciliation, deliveries, own use, expenses, incidents for one shift |
+| `forecourt.api.shift_workspace.get_shift_workspace` | `station`, `shift`, `documents` (default `1`) | Everything one shift screen shows, from one load of the shift (see below) |
+| `forecourt.api.overview.get_overview` | `station`, `period`, `from_date`, `to_date` | Business figures: sales, expenses, obligations, balances, open shifts, fuel loss, alerts |
+| `forecourt.forecourt_shift.readiness.get_close_readiness` | `shift_name` | Close gates as `{state, items[code, severity, area, message, fix, tab, table]}` |
+| `forecourt.api.operations.get_operations` | `station`, `shift` | Operations page data (earlier page) |
 | `forecourt.api.operations.get_opening_source` | `shift` | Where each opening reading comes from and whether it still matches; never rewrites an opening |
-| `forecourt.api.operations.save_meter_reading` | `shift`, `row`, `values` | Enters closing readings on one meter row through the shift's own save |
-| `forecourt.api.operations.save_shift_dip` | `shift`, `row`, `values` | Enters the closing dip of one tank through the shift's own save |
-| `forecourt.api.sales_cash.get_sales_cash` | `station`, `shift` | Sales, service invoices, collections, receipts, payments and cashier reconciliation |
+| `forecourt.api.operations.save_meter_reading` | `shift`, `row`, `values` | Enters closing readings, rollover, test litres or cashier on one meter row through the shift's own save |
+| `forecourt.api.operations.save_shift_dip` | `shift`, `row`, `values` | Enters the closing dip, water, reason or temperature of one tank through the shift's own save |
+| `forecourt.api.sales_cash.get_sales_cash` | `station`, `shift` | Sales & Cash page data (earlier page) |
 | `forecourt.api.sales_cash.get_service_form` | `shift` | Cashiers and service items for the service-invoice dialog |
+| `forecourt.api.sales_cash.add_collection` | `shift`, `values` | Appends one collection (Mobile Money, Card, Voucher, Debt Receipt, Expense, Drop) and saves the shift |
+| `forecourt.api.sales_cash.save_cash_count` | `shift`, `cashier`, `cash_counted` | Replaces the cashier's count rows with one total and saves the shift |
+| `forecourt.api.sales_cash.add_resolution` | `shift`, `values` | Appends one cashier resolution and saves the shift |
+
+Every write method refuses a shift that is not Open or Counting, or that the user may not write.
+
+**`get_shift_workspace` response**
+
+| Key | Content |
+|---|---|
+| `needs_station`, `stations` | Set when the user has several stations and none was chosen |
+| `station` | Name, label, company, dip entry mode |
+| `shifts` | The latest 30 shifts of the station that are not abandoned, with a label and draft or posted state |
+| `shift` | Name, status, docstatus, dates, `editable` (Open or Counting and the user may write), sales basis, progress and missing steps |
+| `currency`, `links` | Company currency; routes to the form and reports |
+| `meters`, `products`, `reconciliation` | Meter rows with totals; litres and amount by product and price segment, from the stored meter rows; tank reconciliation rows |
+| `summary`, `service_invoices`, `credit_sales`, `collections`, `receipts_floats`, `payments`, `cashiers` | Sales totals and the lists behind the Sales & Cash views. `cashiers[].count_submitted` tells a zero count from no count. |
+| `dips`, `deliveries`, `own_use`, `incidents` | Only when `documents=1`. These read Tank Dip, Purchase Receipt, Stock Entry and Forecourt Incident with the user's permissions, so the new pages pass `documents=0`. |
+
+Nothing in the response is calculated in the browser; totals are the shift's stored values.
 
 ## 4. Number cards
 

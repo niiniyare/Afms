@@ -141,6 +141,33 @@ This test must pass on a clean install before any release is tagged.
 - Do not mock the database for integration tests. Use `factories.py` and the test site.
 - Do not write tests that depend on data from another test. Each test sets up its own state via `factories.py`.
 
+
+## Desk UI tests
+
+`ui_tests/test_desk_pages.py` drives Chromium through Playwright against a running test site. It is not part of `bench run-tests`. It skips itself unless `FMS_UI_PASSWORD` and a manager login in `FMS_UI_USERS` are set; the file header lists every variable.
+
+It covers:
+
+- The sidebar sections, and that every sidebar link opens.
+- Shift Entry links staying in the tab across reload.
+- The Overview sections and its Business Figures view.
+- Every Shift Entry view (rows or the empty state), and that entry columns and the Add dialog use fields of the child DocType.
+- The cursor starting in the first missing reading.
+- Saving a meter reading through the server and putting it back (`FMS_UI_WRITE=1`).
+- The accountant's read-only access and the Assistant Station Manager's entry access.
+- A closed shift being read-only on every screen (`FMS_UI_CLOSED_SHIFT`).
+- Station isolation, through `get_shift_workspace` and `frappe.client.get_list`.
+- The list indicator and New Shift dialog, the ten form tabs and buttons.
+- Tablet and phone layouts.
+
+Use a disposable site. The write test changes one closing reading and puts it back. Run:
+
+```bash
+bench --site test_fms serve --port 8011
+FMS_UI_PASSWORD=... FMS_UI_USERS=manager=...,assistant=...,accountant=... \
+FMS_UI_CLOSED_SHIFT=SH-... python -m unittest discover -s apps/forecourt/ui_tests -v
+```
+
 ---
 
 | | |

@@ -904,15 +904,18 @@ A simple record of something that happened at the station. It posts nothing: no 
 
 | Tab | Fieldname | Child DocType |
 |---|---|---|
-| Prices | prices | Shift Price |
+| Overview | prices (with header, close readiness, totals and settings snapshot) | Shift Price |
 | Meters | meter_readings | Shift Meter Reading |
-| Tanks | tank_dips | Shift Tank Dip |
-| Credit | credit_sales | Shift Credit Sale |
-| Items | item_sales | Shift Item Sale |
-| Cashiers | cashiers, cash_counts, collections | Shift Cashier, Shift Cash Count, Shift Collection |
-| Review | resolutions | Shift Resolution |
+| Tank Dips | tank_dips | Shift Tank Dip |
+| Cashiers | cashiers, cash_counts | Shift Cashier, Shift Cash Count |
+| Collections | collections (including expenses and drops) | Shift Collection |
+| Credit Sales | credit_sales, item_sales | Shift Credit Sale, Shift Item Sale |
+| Expenses & Own Use | total_expenses; buttons add_expense and new_own_use | |
+| Resolutions | resolutions | Shift Resolution |
+| Approvals | approval_state, approved_by_user | |
+| Accounting | Connections (documents carrying `fms_forecourt_shift`) | |
 
-**Totals (read only)**: `total_fuel_volume`, `total_fuel_amount`, `total_item_amount`, `total_service_amount` (service invoices, from the same query as `Shift Cashier.service_amount`), `total_credit`, `total_mobile`, `total_card`, `total_cash`, `total_expenses`, `total_difference`, `total_tank_variance_l`, `posting_summary` (HTML, the reconciliation summary).
+**Totals (read only)**: `total_fuel_volume`, `total_fuel_amount`, `total_item_amount`, `total_service_amount` (service invoices, from the same query as `Shift Cashier.service_amount`), `total_credit`, `total_mobile`, `total_card`, `total_cash`, `total_expenses`, `total_difference`, `total_tank_variance_l`.
 
 **Controller outline**
 
@@ -1672,7 +1675,7 @@ Each working workspace carries a short **Module Onboarding** panel that disappea
 | Form buttons and keyboard shortcuts | Client scripts in `forecourt/public/js/` (one file per DocType) |
 | Default workspace on user creation | `after_insert` hook on User (2.5) |
 | Count shortcuts | `stats_filter` in workspace JSON; checked in the workspace task so each count equals its list |
-| Desk pages and sidebar | Three independent pages in `forecourt_shift/page/`: `forecourt-overview` (Overview), `station-operations` (Operations; the slug avoids the Workspace *Forecourt Operations*) and `forecourt-sales-cash` (Sales & Cash). Their data comes from whitelisted methods in `forecourt/api/` (`overview`, `operations`, `sales_cash`) that enforce station scope on the server (`api/scope.py`); shared page helpers are in `public/js/forecourt_pages.js`. The *Forecourt Shift* Sidebar (`forecourt_shift/sidebar/`) lists Transactions, Masters and Reports around the three pages. The pages are not tabs of the Forecourt Shift form; they read and write the existing DocTypes and add no accounting of their own |
+| Desk pages and sidebar | The *Forecourt Shift* Sidebar (`forecourt_shift/sidebar/`) groups Overview, Fuel, Sales & Cash, Accounts, Review, Reports and Setup. Two pages carry the shift work: `forecourt-overview` (current shift, close readiness, business figures) and `shift-entry` (one view per row type, chosen by `?view=`). Both share `public/js/forecourt_shift.bundle.js` with the Forecourt Shift form and list. Their data comes from `forecourt/api/`, which enforces station scope on the server. The earlier pages `station-operations` and `forecourt-sales-cash` remain installed but unlinked. See `docs/v2/09-user-guides/desk-screens.md` |
 | Tasks | Section H of TASKS.md (reports and workspaces). (P) items go to FMS-Q when accepted. |
 
 ---

@@ -50,6 +50,7 @@ Every document in the Version 2 documentation system, in reading order. The **St
 | **09 — User Guides** | | | |
 | [09-user-guides/getting-started.md](09-user-guides/getting-started.md) | First steps, workspaces and daily routine | Station managers | Draft |
 | [09-user-guides/shift-management.md](09-user-guides/shift-management.md) | Create, fill in, clear readiness and close a shift | Station managers, Supervisors | Draft |
+| [09-user-guides/desk-screens.md](09-user-guides/desk-screens.md) | Desk navigation, the Overview and Shift Entry pages, role access and limitations | Station staff, developers | Draft |
 | [09-user-guides/cashier-guide.md](09-user-guides/cashier-guide.md) | Cashier balance, end-of-shift duties, shortages | Cashiers | Draft |
 | [09-user-guides/accountant-guide.md](09-user-guides/accountant-guide.md) | Clearing accounts, statement import, bank reconciliation | Accountants | Draft |
 | **10 — Administration** | | | |

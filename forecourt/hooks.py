@@ -190,6 +190,7 @@ app_include_js = [
 	"/assets/forecourt/js/station_default.js",
 	"/assets/forecourt/js/report_filters.js",
 	"forecourt_pages.bundle.js",
+	"forecourt_shift.bundle.js",
 ]
 
 # include js, css files in header of web template
@@ -393,7 +394,6 @@ doc_events = {
 
 doctype_js = {
 	"Purchase Receipt": "public/js/purchase_receipt.js",
-	"Forecourt Shift": "public/js/forecourt_shift.js",
 }
 
 # Scheduled Tasks

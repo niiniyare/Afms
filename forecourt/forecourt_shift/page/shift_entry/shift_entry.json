@@ -1,11 +1,11 @@
 {
  "doctype": "Page",
- "name": "forecourt-shift-workspace",
- "page_name": "forecourt-shift-workspace",
- "title": "Shift Workspace",
+ "name": "shift-entry",
+ "page_name": "shift-entry",
+ "title": "Shift Entry",
  "module": "Forecourt Shift",
  "standard": "Yes",
- "icon": "shift",
+ "icon": "pencil",
  "system_page": 0,
  "roles": [
   {

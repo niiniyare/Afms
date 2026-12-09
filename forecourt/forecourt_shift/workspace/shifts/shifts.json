@@ -1,53 +1,141 @@
 {
-  "app": "forecourt",
-  "charts": [],
-  "content": "[{\"id\":\"sc1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"New Shift\",\"col\":3}},{\"id\":\"sc2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Shifts Awaiting Approval\",\"col\":3}},{\"id\":\"sc3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Fuel Price Change\",\"col\":3}},{\"id\":\"sc4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Shift Correction\",\"col\":3}},{\"id\":\"cd1\",\"type\":\"card\",\"data\":{\"card_name\":\"Shift\",\"col\":6}},{\"id\":\"cd2\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports\",\"col\":6}}]",
-  "doctype": "Workspace",
-  "icon": "timesheet",
-  "is_hidden": 0,
-  "label": "Shifts",
-  "links": [
-    {"type": "Card Break", "label": "Shift", "hidden": 0, "is_query_report": 0, "link_count": 4, "onboard": 0},
-    {"type": "Link", "label": "Forecourt Shift", "link_to": "Forecourt Shift", "link_type": "DocType", "hidden": 0, "is_query_report": 0, "onboard": 1, "link_count": 0},
-    {"type": "Link", "label": "Forecourt Shift Template", "link_to": "Forecourt Shift Template", "link_type": "DocType", "hidden": 0, "is_query_report": 0, "onboard": 0, "link_count": 0},
-    {"type": "Link", "label": "Fuel Price Change", "link_to": "Fuel Price Change", "link_type": "DocType", "hidden": 0, "is_query_report": 0, "onboard": 0, "link_count": 0},
-    {"type": "Link", "label": "Shift Correction", "link_to": "Shift Correction", "link_type": "DocType", "hidden": 0, "is_query_report": 0, "onboard": 0, "link_count": 0},
-    {"type": "Card Break", "label": "Reports", "hidden": 0, "is_query_report": 0, "link_count": 3, "onboard": 0},
-    {"type": "Link", "label": "Sales by Shift", "link_to": "Sales by Shift", "link_type": "Report", "hidden": 0, "is_query_report": 0, "onboard": 0, "link_count": 0},
-    {"type": "Link", "label": "Sales by Cashier", "link_to": "Sales by Cashier", "link_type": "Report", "hidden": 0, "is_query_report": 0, "onboard": 0, "link_count": 0},
-    {"type": "Link", "label": "Exception Register", "link_to": "Exception Register", "link_type": "Report", "hidden": 0, "is_query_report": 0, "onboard": 0, "link_count": 0}
-  ],
-  "module": "Forecourt Shift",
-  "name": "Shifts",
-  "number_cards": [],
-  "parent_page": "Forecourt",
-  "public": 1,
-  "quick_lists": [],
-  "roles": [
-    {"role": "Station Manager"},
-    {"role": "Area Manager"}
-  ],
-  "sequence_id": 2.0,
-  "shortcuts": [
-    {
-      "type": "URL",
-      "label": "New Shift",
-      "url": "/app/forecourt-shift/new-forecourt-shift-1",
-      "color": "green"
-    },
-    {"type": "DocType", "label": "Shifts Awaiting Approval", "link_to": "Forecourt Shift", "doc_view": "list"},
-    {
-      "type": "URL",
-      "label": "Fuel Price Change",
-      "url": "/app/fuel-price-change/new-fuel-price-change-1"
-    },
-    {
-      "type": "URL",
-      "label": "Shift Correction",
-      "url": "/app/shift-correction/new-shift-correction-1"
-    }
-  ],
-  "standard": "Yes",
-  "title": "Shifts",
-  "type": "Dashboard"
+ "app": "forecourt",
+ "charts": [],
+ "content": "[{\"id\":\"sc1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Shifts\",\"col\":3}},{\"id\":\"sc2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Shifts Awaiting Approval\",\"col\":3}},{\"id\":\"sc3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Fuel Price Change\",\"col\":3}},{\"id\":\"sc4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Shift Correction\",\"col\":3}},{\"id\":\"cd1\",\"type\":\"card\",\"data\":{\"card_name\":\"Shift\",\"col\":6}},{\"id\":\"cd2\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports\",\"col\":6}}]",
+ "doctype": "Workspace",
+ "icon": "timesheet",
+ "is_hidden": 0,
+ "label": "Shifts",
+ "links": [
+  {
+   "type": "Card Break",
+   "label": "Shift",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 4,
+   "onboard": 0
+  },
+  {
+   "type": "Link",
+   "label": "Forecourt Shift",
+   "link_to": "Forecourt Shift",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 1,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Forecourt Shift Template",
+   "link_to": "Forecourt Shift Template",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Fuel Price Change",
+   "link_to": "Fuel Price Change",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Shift Correction",
+   "link_to": "Shift Correction",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Card Break",
+   "label": "Reports",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 3,
+   "onboard": 0
+  },
+  {
+   "type": "Link",
+   "label": "Sales by Shift",
+   "link_to": "Sales by Shift",
+   "link_type": "Report",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Sales by Cashier",
+   "link_to": "Sales by Cashier",
+   "link_type": "Report",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "Exception Register",
+   "link_to": "Exception Register",
+   "link_type": "Report",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  }
+ ],
+ "module": "Forecourt Shift",
+ "name": "Shifts",
+ "number_cards": [],
+ "parent_page": "Forecourt",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "Station Manager"
+  },
+  {
+   "role": "Area Manager"
+  }
+ ],
+ "sequence_id": 2.0,
+ "shortcuts": [
+  {
+   "type": "DocType",
+   "label": "Shifts",
+   "link_to": "Forecourt Shift",
+   "doc_view": "List",
+   "color": "green"
+  },
+  {
+   "type": "DocType",
+   "label": "Shifts Awaiting Approval",
+   "link_to": "Forecourt Shift",
+   "doc_view": "list"
+  },
+  {
+   "type": "URL",
+   "label": "Fuel Price Change",
+   "url": "/app/fuel-price-change/new-fuel-price-change-1"
+  },
+  {
+   "type": "URL",
+   "label": "Shift Correction",
+   "url": "/app/shift-correction/new-shift-correction-1"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Shifts",
+ "type": "Dashboard",
+ "modified": "2026-12-09 02:30:00.000000"
 }
